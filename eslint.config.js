@@ -36,8 +36,10 @@ export default tseslint.config(
   {
     // Adapters talk to each other only through the core, so its rules (like approvals) can't be skipped.
     files: ['src/adapters/**/*.ts'],
+    ignores: ['src/adapters/**/*.test.ts'],
     rules: {
-      'no-restricted-imports': [
+      // The typescript-eslint version so an adapter can still import the Core type it is handed.
+      '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
@@ -48,6 +50,24 @@ export default tseslint.config(
             {
               regex: '^\\.\\./\\.\\./(core/(?!types(/|$))|app(\\.js)?$)',
               message: 'Adapters may import only core/types, ports and config.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Adapter tests may use real core output (like the help reply) as fixtures, but still not other adapters.
+    files: ['src/adapters/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.\\./(?!\\.\\./)',
+              message: 'An adapter must not import another adapter; go through the core.',
             },
           ],
         },
