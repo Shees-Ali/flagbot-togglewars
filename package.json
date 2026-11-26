@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:live": "vitest run live",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
