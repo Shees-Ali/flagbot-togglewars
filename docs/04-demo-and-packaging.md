@@ -10,6 +10,24 @@
 6. Same status and approval in Teams (or Agents Playground).
 7. Close: works on a private network (Socket Mode), open source, one command to run.
 
+## New user journey
+
+Who: a team that already runs Flagsmith (or wants to try it) and uses Slack, Teams or both. Goal: `/flag status` working within 15 minutes, using only the README.
+
+1. **Get it running.** Clone the repo and run `docker compose up`. To use a Flagsmith you already run, set its URL in `.env` and skip our Flagsmith services.
+2. **Connect to Flagsmith.** In the Flagsmith dashboard, create an organisation API key and put it in `.env`. There is no "sign in with Flagsmith"; the key never goes through chat.
+3. **Add Slack** (optional). Create the app from `slack-manifest.yml`, install it to the workspace, and copy the app token and bot token into `.env`.
+4. **Add Teams** (optional). Try it in Agents Playground with no Microsoft account, or upload the app package to a tenant that allows custom apps.
+5. **Check and claim.** Run `/flag setup` to see the connection and the environments found. Run `/flag whoami`, add your ID to the operators and approvers lists, and mark the production environment in config.
+6. **Use it.** Run `/flag status <flag>`.
+
+Rules for this journey:
+
+- Configure at least one of steps 3 and 4; each platform is optional (see [03-design.md](03-design.md)).
+- Environments are found through the Admin API; config only marks which one is production.
+- Self-hosted Flagsmith is the main path. Flagsmith SaaS should work by setting the base URL to its API; the README says so once we've tested it.
+- Every error on the way should say what's wrong and which `.env` key or step fixes it.
+
 ## Packaging: reuse what exists
 
 | Need | Already offered | Our effort |
@@ -30,7 +48,7 @@
 - [ ] Teams app package or Agents Playground steps
 - [ ] `.env.example`: only needed keys, each with where to find it
 - [ ] Seed script: demo project, environments and flags via the Admin API on first start
-- [ ] README with a 5-step Quick start, one GIF, and "How we used Flagsmith"
+- [ ] README with a Quick start that follows the new user journey, one GIF, and "How we used Flagsmith"
 - [ ] MIT `LICENSE`
 - [ ] Clean-machine test: partner follows the README alone; each question becomes a README fix
 
@@ -39,7 +57,7 @@
 1. One line: "An open-source Slack and Teams integration for self-hosted Flagsmith."
 2. GIF of status, kill switch and approval
 3. Why: what the built-in Slack integration does and doesn't do
-4. Quick start (5 steps)
+4. Quick start (the 6 steps of the new user journey)
 5. Commands
 6. How we used Flagsmith (Admin API, webhooks, environments, built-in Slack integration)
 7. Architecture (ports and adapters diagram)

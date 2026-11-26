@@ -42,6 +42,7 @@ Pitch: "Flagsmith tells your Slack channel what changed. ToggleWars lets you act
 
 ### Not building
 
+- A hosted, shared bot listed in the Slack Marketplace or Teams store with "sign in with Flagsmith". A hosted bot can't reach a Flagsmith on a private network, would hold every team's admin key, and store reviews take weeks. Each team runs its own copy instead. Possible future work.
 - Slack change notifications: Flagsmith's built-in Slack integration already posts them. We link its docs.
 - Changes to Flagsmith's own code. We run next to any self-hosted Flagsmith and use only its public APIs.
 

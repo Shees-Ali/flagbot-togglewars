@@ -66,7 +66,7 @@ Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/ur
 - Every call sends `Authorization: Api-Key <organisation key>`.
 - Flagsmith's newer "future" endpoints (`environments/<key>/features/<id>/`) are marked experimental in its source. Use the stable `featurestates` route.
 - Check whether feature versioning is on for the environment; if it is, direct feature state edits may behave differently.
-- Friendly environment names (`dev`, `prod`) map to environment keys in config.
+- Environments are found through the Admin API and referred to by name in chat (`dev`, `prod`); config only marks which one is production.
 
 ## Day plan (Karachi time)
 

@@ -11,7 +11,7 @@ The core holds every rule and knows no SDK. It talks only to ports. Each adapter
 | Slack adapter | Adapter | Bolt, Socket Mode, renders neutral messages as Block Kit |
 | Teams adapter | Adapter | Teams SDK, renders neutral messages as Adaptive Cards |
 | FlagsPort | Port | Read and change flags |
-| Flagsmith adapter | Adapter | Admin API with Api-Key, base URL of any self-hosted instance |
+| Flagsmith adapter | Adapter | Admin API with Api-Key, base URL of any self-hosted instance (Flagsmith SaaS should work the same way; to test once) |
 | EventsPort | Port | Flag change events in |
 | Webhook receiver | Adapter | Verifies `X-Flagsmith-Signature`, turns payloads into events |
 | StorePort | Port | Approvals, audit entries, subscriptions, Teams conversation references |
@@ -24,6 +24,14 @@ Rules:
 - Adding Mattermost or Discord later means one new adapter.
 - The core is tested with fake adapters.
 
+## One product, platforms optional
+
+- ToggleWars ships as one product: one codebase, one container, one `docker-compose.yml`.
+- Slack and Teams are each switched on by config. If the Slack tokens are in `.env`, the Slack adapter starts; if the Teams credentials are there, the Teams adapter starts.
+- A team that uses only Slack never touches Teams setup, and the other way round.
+- At least one platform must be configured; the bot refuses to start with neither and says which keys are missing.
+- Each team runs its own copy next to its own Flagsmith. We do not run a hosted, shared bot (see [01-plan.md](01-plan.md), Not building).
+
 The exact core contract (command in, message out, port methods) is decided on Nov 26 morning. See [05-implementation-plan.md](05-implementation-plan.md).
 
 ## Commands (Slack and Teams)
@@ -35,6 +43,8 @@ The exact core contract (command in, message out, port methods) is decided on No
 | `on <flag> <env>` | Operators | Non-production: immediate. Production: approval request |
 | `off <flag> <env> <reason>` | Operators | Always immediate, reason required, visible to the channel |
 | `subscribe <flag or *> <env>` | Anyone | Notify this channel or conversation on changes |
+| `setup` | Anyone | Checks the Flagsmith connection, lists the environments found and marks production, says what is missing |
+| `whoami` | Anyone | Shows your chat user ID, to copy into the operators and approvers lists |
 | `help` | Anyone | List of commands |
 
 - Slack: `/flag <command> ...`
