@@ -2,14 +2,14 @@
 
 ## Stack (decided)
 
-| Area | Choice |
-| --- | --- |
-| Language | Node 20+ with TypeScript |
-| Slack | Bolt for JS in Socket Mode |
-| Teams | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground |
-| Storage | SQLite file on a Docker volume |
-| Tests | Vitest; core tested with fake adapters |
-| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app |
+| Area      | Choice                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Language  | Node 20+ with TypeScript                                                                                                      |
+| Slack     | Bolt for JS in Socket Mode                                                                                                    |
+| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                  |
+| Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS) |
+| Tests     | Vitest; core tested with fake adapters                                                                                        |
+| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                        |
 
 ## Code standards (decided)
 
@@ -33,6 +33,7 @@ togglewars/
       slack/            Bolt app, Block Kit renderer
       teams/            Teams SDK app, Adaptive Card renderer
       storage/          SQLite
+    config/             reads .env into typed config
     app.ts              wires adapters to core
   demo-app/             one page that reads one flag
   scripts/seed          demo project, environments, flags
@@ -43,10 +44,175 @@ togglewars/
 
 ## Open decisions (settle Nov 26 morning, before splitting up)
 
-- [ ] Core contract: shape of a command coming in (who, where, command, args) and a neutral message going out (title, fields, buttons, tone)
-- [ ] Port method names for FlagsPort, StorePort, ChatPort, EventsPort
-- [ ] Approval expiry (proposal: 30 minutes)
-- [ ] Final project name
+- [x] Core contract: see "Core contract" below
+- [x] Port method names for FlagsPort, StorePort, ChatPort, EventsPort: see below
+- [x] Approval expiry: 30 minutes, checked when someone clicks
+- [x] Project name: Flagbot (ToggleWars is the hackathon's name)
+
+## Core contract (decided Nov 26)
+
+### Types in and out
+
+```ts
+type Platform = 'slack' | 'teams';
+type Actor = { platform: Platform; userId: string; displayName: string };
+type Place = { platform: Platform; conversationId: string; threadId?: string };
+
+type ChatAction = { name: 'approve' | 'reject'; approvalId: string };
+
+// Anything a person does in chat; the adapter strips the @mention or /flag first.
+type ChatInput =
+  | { kind: 'text'; actor: Actor; place: Place; text: string }
+  | { kind: 'action'; actor: Actor; place: Place; action: ChatAction };
+
+type Reply = {
+  visibility: 'private' | 'channel';
+  replaceOriginal: boolean; // true when answering a button click
+  message: NeutralMessage;
+};
+
+type NeutralMessage = {
+  tone: 'info' | 'success' | 'warning' | 'danger';
+  title: string;
+  text?: string;
+  fields: { label: string; value: string }[];
+  buttons: { label: string; style: 'primary' | 'danger'; action: ChatAction }[];
+  link?: { label: string; url: string };
+};
+
+type Environment = { name: string; key: string; isProduction: boolean };
+type Flag = { id: number; name: string; description: string };
+type FlagState = {
+  featureStateId: number;
+  environmentKey: string;
+  enabled: boolean;
+  value: string | null;
+};
+
+type FlagChangedEvent = {
+  environmentKey: string;
+  flagName: string;
+  before: { enabled: boolean; value: string | null };
+  after: { enabled: boolean; value: string | null };
+  changedBy: string | null;
+  at: Date;
+};
+```
+
+### Core API
+
+```ts
+createCore(deps: CoreDeps): {
+  handleChat(input: ChatInput): Promise<Reply>;
+  handleFlagChanged(event: FlagChangedEvent): Promise<void>; // fans out through ChatPort
+}
+
+type CoreDeps = {
+  flags: FlagsPort;
+  store: StorePort;
+  chats: Partial<Record<Platform, ChatPort>>; // only the platforms that are configured
+  clock: Clock;
+  config: CoreConfig;
+};
+
+type CoreConfig = {
+  productionEnvironments: string[]; // environment names, e.g. ['prod']
+  operators: string[];              // 'slack:U123', 'teams:29:abc'
+  approvers: string[];
+  approvalTtlMinutes: number;       // 30
+  dashboardUrl: string;
+};
+```
+
+`app.ts` wires `events.onFlagChanged(core.handleFlagChanged)`.
+
+### Ports
+
+```ts
+interface FlagsPort {
+  listEnvironments(): Promise<{ name: string; key: string }[]>;
+  findFlag(name: string): Promise<Flag | null>;
+  searchFlags(text: string, limit: number): Promise<Flag[]>;
+  getStates(flagId: number): Promise<FlagState[]>;
+  getState(flagId: number, environmentKey: string): Promise<FlagState | null>;
+  setEnabled(environmentKey: string, featureStateId: number, enabled: boolean): Promise<FlagState>;
+}
+
+interface StorePort {
+  createApproval(request: NewApproval): Promise<Approval>;
+  getApproval(id: string): Promise<Approval | null>;
+  // Returns true only for the first caller while the request is pending.
+  resolveApproval(
+    id: string,
+    outcome: 'approved' | 'rejected' | 'expired',
+    by: Actor | null,
+    at: Date,
+  ): Promise<boolean>;
+  appendAudit(entry: AuditEntry): Promise<void>;
+  addSubscription(subscription: Subscription): Promise<void>;
+  findSubscribers(flagName: string, environmentKey: string): Promise<Place[]>;
+}
+
+interface ChatPort {
+  post(place: Place, message: NeutralMessage): Promise<void>; // notifications only
+}
+
+interface EventsPort {
+  onFlagChanged(handler: (event: FlagChangedEvent) => Promise<void>): void;
+}
+
+interface Clock {
+  now(): Date;
+}
+
+type Approval = {
+  id: string;
+  flagId: number;
+  flagName: string;
+  environmentKey: string;
+  requestedBy: Actor;
+  place: Place;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  createdAt: Date;
+  expiresAt: Date;
+  resolvedBy: Actor | null;
+  resolvedAt: Date | null;
+};
+type NewApproval = Omit<Approval, 'id' | 'status' | 'resolvedBy' | 'resolvedAt'>;
+
+type AuditEntry = {
+  at: Date;
+  actor: Actor;
+  approver: Actor | null;
+  action: 'on' | 'off';
+  flagName: string;
+  environmentKey: string;
+  before: boolean;
+  after: boolean;
+  reason: string | null;
+};
+
+type Subscription = { flagName: string | '*'; environmentKey: string; place: Place };
+```
+
+### Rules
+
+- Commands return a `Reply`. `ChatPort` is used only for pushes nobody asked for (notifications).
+- A button click arrives as `kind: 'action'`. Typed `approve <id>` and `reject <id>` also work, through the same permission check.
+- The answer to a click sets `replaceOriginal: true`; Slack and Teams edit the clicked message, so the core stores no message IDs.
+- The message shape is fixed. Adapters draw it as Block Kit or Adaptive Cards; nothing chat-specific reaches the core.
+- Environments come from `FlagsPort.listEnvironments()`; config only names the production ones. FlagsPort only ever sees environment keys. The Flagsmith project ID lives in the Flagsmith adapter's config, not the core.
+- Users in config are written `platform:userId`, as shown by `whoami`.
+- Expiry is checked when someone acts on a request; no timer. An expired request answers "expired, ask again".
+- For `off`, everything after the environment is the reason; quotes are optional.
+- User mistakes (unknown flag, missing reason, no permission) come back as a `danger` message, usually `private`. Only real failures (Flagsmith down) throw; the adapter then shows a generic error.
+- Visibility: `status`, `search`, `help`, `setup`, `whoami` and errors are `private`. `on`, `off`, approval requests and results, and `subscribe` are `channel`.
+- Approval requests are posted only in the channel where they were asked.
+
+### Adapter-side decisions
+
+- Teams has no private messages in channels; a `private` reply becomes a normal reply in the thread.
+- Teams conversation references live in the Teams adapter's own table, keyed by `Place`. They are not part of StorePort.
 
 ## Flagsmith side first
 
@@ -54,14 +220,14 @@ Build and test this before any chat code. Confirm each call in Swagger at `http:
 
 Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/urls.py`, `environments/urls.py`):
 
-| Need | Call |
-| --- | --- |
-| List projects | `GET /api/v1/projects/` |
-| List environments of a project | `GET /api/v1/environments/?project=<project id>` |
-| List or search flags | `GET /api/v1/projects/<project id>/features/` (check the `search` filter in Swagger) |
-| A flag's state in one environment | `GET /api/v1/environments/<env key>/featurestates/?feature=<feature id>` |
-| Turn a flag on or off | `PATCH /api/v1/environments/<env key>/featurestates/<feature state id>/` with `enabled` |
-| Register our webhook | `/api/v1/environments/<env key>/webhooks/` |
+| Need                              | Call                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| List projects                     | `GET /api/v1/projects/`                                                                 |
+| List environments of a project    | `GET /api/v1/environments/?project=<project id>`                                        |
+| List or search flags              | `GET /api/v1/projects/<project id>/features/` (check the `search` filter in Swagger)    |
+| A flag's state in one environment | `GET /api/v1/environments/<env key>/featurestates/?feature=<feature id>`                |
+| Turn a flag on or off             | `PATCH /api/v1/environments/<env key>/featurestates/<feature state id>/` with `enabled` |
+| Register our webhook              | `/api/v1/environments/<env key>/webhooks/`                                              |
 
 - Every call sends `Authorization: Api-Key <organisation key>`.
 - Flagsmith's newer "future" endpoints (`environments/<key>/features/<id>/`) are marked experimental in its source. Use the stable `featurestates` route.
@@ -70,12 +236,28 @@ Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/ur
 
 ## Day plan (Karachi time)
 
-| Day | Shees | Partner | Checkpoint |
-| --- | --- | --- | --- |
+| Day    | Shees                                                                            | Partner                                                  | Checkpoint                    |
+| ------ | -------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------- |
 | Nov 26 | Contract, repo, compose, Flagsmith adapter, `status` and `search` in core, tests | Slack app from manifest, Socket Mode, Block Kit renderer | `/flag status` works in Slack |
-| Nov 27 | Approvals, permissions, audit, SQLite, webhook receiver | Buttons, approval updates, kill switch, demo app | Incident story works in Slack |
-| Nov 28 | Seed script, tests, hardening | Teams adapter: all v1 commands, notifications | Same story in Teams (local) |
-| Nov 29 | Clean-machine test, fixes, optional deploy | README, GIF, video | Submitted by 6 PM |
+| Nov 27 | Approvals, permissions, audit, SQLite, webhook receiver                          | Buttons, approval updates, kill switch, demo app         | Incident story works in Slack |
+| Nov 28 | Seed script, tests, hardening                                                    | Teams adapter: all v1 commands, notifications            | Same story in Teams (local)   |
+| Nov 29 | Clean-machine test, fixes, optional deploy                                       | README, GIF, video                                       | Submitted by 6 PM             |
+
+## Who owns what
+
+Both sides build against `src/core/types/` and `src/ports/`. Changing either is a joint decision.
+
+| Area                                                                         | Owner   | Notes                                                             |
+| ---------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `src/core/` (parser, commands, permissions, approvals, audit, notifications) | Shees   | `help` works today, so chat adapters can call the core on day one |
+| `src/adapters/flagsmith/` (Admin API client, webhook receiver)               | Shees   |                                                                   |
+| `src/adapters/storage/`                                                      | Shees   |                                                                   |
+| `src/config/`, `src/app.ts` wiring, `docker-compose.yml`, `scripts/seed`     | Shees   | Partner adds the Slack and Teams start-up in `app.ts`             |
+| `src/adapters/slack/`, `slack-manifest.yml`                                  | Partner | Block Kit renderer, `/flag`, buttons as `kind: 'action'`          |
+| `src/adapters/teams/`                                                        | Partner | Adaptive Cards, mention stripping, conversation references table  |
+| `demo-app/`, README, GIF, video                                              | Partner |                                                                   |
+
+Tests sit next to the code they test (`*.test.ts`).
 
 Cut order if late: subscribe, then search, then seed script. Never approvals or the kill switch.
 

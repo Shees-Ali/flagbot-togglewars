@@ -30,16 +30,16 @@ Rules for this journey:
 
 ## Packaging: reuse what exists
 
-| Need | Already offered | Our effort |
-| --- | --- | --- |
-| Slack change notifications | Flagsmith's built-in Slack integration | None, link its docs |
-| Creating the Slack app | App manifest | One manifest file |
-| No public URL | Socket Mode setting in the manifest | One setting |
-| Message layout | Block Kit, Block Kit Builder | Design only |
-| Running Flagsmith | Flagsmith's official docker-compose | Copy its services, add ours |
-| API exploration | Swagger at `/api/v1/docs/` | Link it |
-| Webhook security | Built-in HMAC signature | Verify it |
-| Trying Teams without a tenant | Agents Playground | README step |
+| Need                          | Already offered                        | Our effort                  |
+| ----------------------------- | -------------------------------------- | --------------------------- |
+| Slack change notifications    | Flagsmith's built-in Slack integration | None, link its docs         |
+| Creating the Slack app        | App manifest                           | One manifest file           |
+| No public URL                 | Socket Mode setting in the manifest    | One setting                 |
+| Message layout                | Block Kit, Block Kit Builder           | Design only                 |
+| Running Flagsmith             | Flagsmith's official docker-compose    | Copy its services, add ours |
+| API exploration               | Swagger at `/api/v1/docs/`             | Link it                     |
+| Webhook security              | Built-in HMAC signature                | Verify it                   |
+| Trying Teams without a tenant | Agents Playground                      | README step                 |
 
 ## Packaging checklist
 

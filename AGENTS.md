@@ -4,21 +4,22 @@ Guide for AI coding agents (Claude Code, Codex, Cursor and others) working in th
 
 ## Project
 
-ToggleWars: an open-source Slack and Microsoft Teams integration for **self-hosted Flagsmith**. People check, search, approve and switch off feature flags from chat.
+Flagbot: an open-source Slack and Microsoft Teams integration for **self-hosted Flagsmith**. People check, search, approve and switch off feature flags from chat.
 
-- Hackathon: WeMakeDevs x Flagsmith, Track 03 (Build on Open Source Flagsmith).
+- Hackathon: ToggleWars (WeMakeDevs x Flagsmith), Track 03 (Build on Open Source Flagsmith).
 - Deadline: Nov 29, 7:30 PM Karachi time (8:00 PM IST). Late submissions are not accepted.
 - Team of two: Shees (core, Flagsmith, storage) and partner (Slack, Teams, demo, README).
 
 ## Read first
 
-| Need | File |
-| --- | --- |
-| Scope and risks | `docs/01-plan.md` |
-| Architecture, commands, approval flow | `docs/03-design.md` |
+| Need                                                    | File                             |
+| ------------------------------------------------------- | -------------------------------- |
+| Scope and risks                                         | `docs/01-plan.md`                |
+| Architecture, commands, approval flow                   | `docs/03-design.md`              |
 | Stack, standards, layout, Flagsmith API calls, day plan | `docs/05-implementation-plan.md` |
-| Teams specifics | `docs/06-teams-setup.md` |
-| Facts with sources | `docs/02-research.md` |
+| Teams specifics                                         | `docs/06-teams-setup.md`         |
+| Demo, packaging, new user journey                       | `docs/04-demo-and-packaging.md`  |
+| Facts with sources                                      | `docs/02-research.md`            |
 
 If code and docs disagree, ask before changing either. Update the docs when a decision changes.
 
@@ -27,15 +28,26 @@ If code and docs disagree, ask before changing either. Update the docs when a de
 - Node 20+, TypeScript (strict)
 - Slack: Bolt for JS in **Socket Mode** (no public URL)
 - Teams: Teams SDK for TypeScript (`@microsoft/teams.apps`), tested locally in DevTools or Agents Playground
-- Storage: SQLite
+- Storage: SQLite (file on a Docker volume)
 - Tests: Vitest
 - Packaging: one `docker-compose.yml` with Flagsmith, the bot and a demo app
 
-The project has not been scaffolded yet. Once `package.json` exists, list its scripts under "Commands" below.
+- Dev tools: tsx (dev runner), ESLint with typescript-eslint, Prettier, dotenv
 
 ## Commands
 
-To be filled in after scaffolding (install, dev, test, lint, build, compose up).
+| Command             | Does                                                                      |
+| ------------------- | ------------------------------------------------------------------------- |
+| `npm install`       | Install dependencies                                                      |
+| `npm run dev`       | Run the bot with reload (reads `.env`)                                    |
+| `npm test`          | Run the Vitest suite once                                                 |
+| `npm run typecheck` | Type-check without building                                               |
+| `npm run lint`      | ESLint; also blocks SDK and adapter imports in `src/core` and `src/ports` |
+| `npm run format`    | Format everything with Prettier                                           |
+| `npm run build`     | Compile to `dist/`                                                        |
+| `npm start`         | Run the built bot                                                         |
+
+`docker compose up` comes once `docker-compose.yml` exists.
 
 ## Architecture rules (ports and adapters)
 
@@ -45,7 +57,7 @@ To be filled in after scaffolding (install, dev, test, lint, build, compose up).
 - `src/app.ts` is the only place that wires adapters to the core.
 - The core returns a neutral message; only chat adapters know Block Kit or Adaptive Cards.
 - Slack and Teams pass raw command text to the same core parser.
-- The core contract (command in, message out, port methods) is an open decision in `docs/05-implementation-plan.md`. Don't invent it; ask, or propose it for review.
+- The core contract (command in, message out, port methods) is decided in `docs/05-implementation-plan.md` and lives in `src/core/types/` and `src/ports/`. Changing it is a joint decision; propose it for review.
 
 ## Code standards
 

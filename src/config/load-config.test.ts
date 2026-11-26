@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { ConfigError, loadConfig } from './load-config.js';
+
+// The smallest set of keys for each part, mixed and matched per test.
+const flagsmith = {
+  FLAGSMITH_API_URL: 'http://localhost:8000/api/v1/',
+  FLAGSMITH_API_KEY: 'test-key',
+  FLAGSMITH_PROJECT_ID: '1',
+};
+const slack = { SLACK_APP_TOKEN: 'xapp-test', SLACK_BOT_TOKEN: 'xoxb-test' };
+const teams = { CLIENT_ID: 'id', CLIENT_SECRET: 'secret', TENANT_ID: 'tenant' };
+
+describe('loadConfig', () => {
+  it('turns on only the platforms whose keys are set', () => {
+    const config = loadConfig({ ...flagsmith, ...slack });
+    expect(config.slack).not.toBeNull();
+    expect(config.teams).toBeNull();
+  });
+
+  it('can run both platforms at once', () => {
+    const config = loadConfig({ ...flagsmith, ...slack, ...teams });
+    expect(config.slack).not.toBeNull();
+    expect(config.teams).not.toBeNull();
+  });
+
+  it('refuses to start with no platform and says which keys to set', () => {
+    expect(() => loadConfig(flagsmith)).toThrow(/SLACK_APP_TOKEN/);
+  });
+
+  it('reports a half set up platform', () => {
+    expect(() => loadConfig({ ...flagsmith, SLACK_APP_TOKEN: 'xapp-test' })).toThrow(
+      'Slack is half set up. Missing in .env: SLACK_BOT_TOKEN',
+    );
+  });
+
+  it('lists missing Flagsmith keys', () => {
+    expect(() => loadConfig({ ...slack })).toThrow(ConfigError);
+  });
+
+  it('applies defaults and parses lists', () => {
+    const config = loadConfig({
+      ...flagsmith,
+      ...slack,
+      FLAGBOT_APPROVERS: 'slack:U1, teams:29:abc ,',
+    });
+    expect(config.flagsmith.apiUrl).toBe('http://localhost:8000/api/v1');
+    expect(config.core.approvers).toEqual(['slack:U1', 'teams:29:abc']);
+    expect(config.core.productionEnvironments).toEqual(['production']);
+    expect(config.core.approvalTtlMinutes).toBe(30);
+  });
+});

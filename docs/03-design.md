@@ -4,18 +4,18 @@
 
 The core holds every rule and knows no SDK. It talks only to ports. Each adapter implements one port.
 
-| Part | Type | Job |
-| --- | --- | --- |
-| Core | Domain | Command parser, commands, permissions, approvals, audit log, subscriptions, notification fan-out |
-| ChatPort | Port | Commands in from chat, neutral messages out |
-| Slack adapter | Adapter | Bolt, Socket Mode, renders neutral messages as Block Kit |
-| Teams adapter | Adapter | Teams SDK, renders neutral messages as Adaptive Cards |
-| FlagsPort | Port | Read and change flags |
+| Part              | Type    | Job                                                                                                                  |
+| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| Core              | Domain  | Command parser, commands, permissions, approvals, audit log, subscriptions, notification fan-out                     |
+| ChatPort          | Port    | Commands in from chat, neutral messages out                                                                          |
+| Slack adapter     | Adapter | Bolt, Socket Mode, renders neutral messages as Block Kit                                                             |
+| Teams adapter     | Adapter | Teams SDK, renders neutral messages as Adaptive Cards                                                                |
+| FlagsPort         | Port    | Read and change flags                                                                                                |
 | Flagsmith adapter | Adapter | Admin API with Api-Key, base URL of any self-hosted instance (Flagsmith SaaS should work the same way; to test once) |
-| EventsPort | Port | Flag change events in |
-| Webhook receiver | Adapter | Verifies `X-Flagsmith-Signature`, turns payloads into events |
-| StorePort | Port | Approvals, audit entries, subscriptions, Teams conversation references |
-| Storage adapter | Adapter | SQLite |
+| EventsPort        | Port    | Flag change events in                                                                                                |
+| Webhook receiver  | Adapter | Verifies `X-Flagsmith-Signature`, turns payloads into events                                                         |
+| StorePort         | Port    | Approvals, audit entries, subscriptions (Teams conversation references stay in the Teams adapter)                    |
+| Storage adapter   | Adapter | SQLite                                                                                                               |
 
 Rules:
 
@@ -26,48 +26,48 @@ Rules:
 
 ## One product, platforms optional
 
-- ToggleWars ships as one product: one codebase, one container, one `docker-compose.yml`.
+- Flagbot ships as one product: one codebase, one container, one `docker-compose.yml`.
 - Slack and Teams are each switched on by config. If the Slack tokens are in `.env`, the Slack adapter starts; if the Teams credentials are there, the Teams adapter starts.
 - A team that uses only Slack never touches Teams setup, and the other way round.
 - At least one platform must be configured; the bot refuses to start with neither and says which keys are missing.
 - Each team runs its own copy next to its own Flagsmith. We do not run a hosted, shared bot (see [01-plan.md](01-plan.md), Not building).
 
-The exact core contract (command in, message out, port methods) is decided on Nov 26 morning. See [05-implementation-plan.md](05-implementation-plan.md).
+The core contract (command in, message out, port methods) was decided on Nov 26. See [05-implementation-plan.md](05-implementation-plan.md).
 
 ## Commands (Slack and Teams)
 
-| Command | Who can run it | Behaviour |
-| --- | --- | --- |
-| `status <flag>` | Anyone | One line per environment: on/off, value |
-| `search <text>` | Anyone | Up to 10 matching flags |
-| `on <flag> <env>` | Operators | Non-production: immediate. Production: approval request |
-| `off <flag> <env> <reason>` | Operators | Always immediate, reason required, visible to the channel |
-| `subscribe <flag or *> <env>` | Anyone | Notify this channel or conversation on changes |
-| `setup` | Anyone | Checks the Flagsmith connection, lists the environments found and marks production, says what is missing |
-| `whoami` | Anyone | Shows your chat user ID, to copy into the operators and approvers lists |
-| `help` | Anyone | List of commands |
+| Command                       | Who can run it | Behaviour                                                                                                |
+| ----------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| `status <flag>`               | Anyone         | One line per environment: on/off, value                                                                  |
+| `search <text>`               | Anyone         | Up to 10 matching flags                                                                                  |
+| `on <flag> <env>`             | Operators      | Non-production: immediate. Production: approval request                                                  |
+| `off <flag> <env> <reason>`   | Operators      | Always immediate, reason required, visible to the channel                                                |
+| `subscribe <flag or *> <env>` | Anyone         | Notify this channel or conversation on changes                                                           |
+| `setup`                       | Anyone         | Checks the Flagsmith connection, lists the environments found and marks production, says what is missing |
+| `whoami`                      | Anyone         | Shows your chat user ID, to copy into the operators and approvers lists                                  |
+| `help`                        | Anyone         | List of commands                                                                                         |
 
 - Slack: `/flag <command> ...`
-- Teams has no slash commands: `@ToggleWars <command> ...`
+- Teams has no slash commands: `@Flagbot <command> ...`
 - Both adapters pass raw text to one parser in the core.
 
 ## Approval flow
 
 1. Requester runs `on checkout prod`.
-2. Bot posts a request with Approve and Reject buttons.
+2. Bot posts a request with Approve and Reject buttons, in the same channel only.
 3. A different person on the approvers list clicks Approve. The requester approving their own request is refused.
 4. Core re-reads the state, calls FlagsPort, re-reads again, then updates the message: who approved, before, after, time.
 5. Audit entry written: who asked, who approved, before, after, time.
-6. Each request resolves once (double clicks are safe) and expires after the agreed time.
+6. Each request resolves once (double clicks are safe) and expires after 30 minutes. Expiry is checked when someone clicks; there is no timer.
 
 ## Permissions
 
-Open-source Flagsmith has no role-based access control, so the bot keeps its own lists in config: operators (can change non-production and request production) and approvers (can approve production). Chat user IDs, per platform.
+Open-source Flagsmith has no role-based access control, so the bot keeps its own lists in config: operators (can change non-production and request production) and approvers (can approve production). Chat user IDs, written `platform:userId` (for example `slack:U123`), as shown by `whoami`.
 
 ## State and webhooks
 
 - Every command re-reads state from the Admin API before acting, because Flagsmith webhooks are not retried.
-- Webhooks are used only to notify subscribed channels and to refresh open approval messages.
+- Webhooks are used only to notify subscribed channels. Open approval messages are updated when someone clicks, not by webhooks.
 - To check: whether `changed_by` in the webhook payload lets us tell bot-made changes from dashboard changes.
 
 ## Message sketches

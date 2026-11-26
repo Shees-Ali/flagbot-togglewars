@@ -4,7 +4,7 @@
 
 An open-source Slack and Microsoft Teams integration for self-hosted Flagsmith: check, search, approve and switch off feature flags from chat.
 
-Pitch: "Flagsmith tells your Slack channel what changed. ToggleWars lets you act on it, in Slack and in Teams."
+Pitch: "Flagsmith tells your Slack channel what changed. Flagbot lets you act on it, in Slack and in Teams."
 
 ## Rules that shape the plan
 
@@ -48,10 +48,10 @@ Pitch: "Flagsmith tells your Slack channel what changed. ToggleWars lets you act
 
 ## Risks
 
-| Risk | Plan |
-| --- | --- |
-| No Teams tenant | Demo Teams in DevTools or Agents Playground; company account is optional, with permission only |
-| Teams outbound replies fail on portal-only registration | Fall back to local testing for the demo |
-| Flagsmith webhooks are not retried | Re-read state from the Admin API on every command; webhooks only trigger notifications |
-| Toggling production from chat looks risky to judges | Second-person approval, required reason, audit log, permissions list |
-| Running out of time | Slack finished first; Teams second; nice-to-haves last |
+| Risk                                                    | Plan                                                                                           |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| No Teams tenant                                         | Demo Teams in DevTools or Agents Playground; company account is optional, with permission only |
+| Teams outbound replies fail on portal-only registration | Fall back to local testing for the demo                                                        |
+| Flagsmith webhooks are not retried                      | Re-read state from the Admin API on every command; webhooks only trigger notifications         |
+| Toggling production from chat looks risky to judges     | Second-person approval, required reason, audit log, permissions list                           |
+| Running out of time                                     | Slack finished first; Teams second; nice-to-haves last                                         |

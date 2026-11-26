@@ -47,14 +47,14 @@ Flagsmith's onboarding survey lists Microsoft Teams among tools users use (`fron
 
 ## Cost check
 
-| Item | Free? |
-| --- | --- |
-| Self-hosted Flagsmith | Yes |
-| Slack workspace and our app | Yes (10-app limit) |
-| Teams in Agents Playground | Yes |
-| Real Teams tenant | Risk: free M365 developer sandbox is eligibility-based; trials want a card. Don't enter card details |
-| Teams bot registration | Teams channel is free; Azure Bot resource needs a subscription |
-| Dev Tunnels, ngrok, Docker Desktop, Node, VS Code, OBS | Yes |
+| Item                                                   | Free?                                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Self-hosted Flagsmith                                  | Yes                                                                                                  |
+| Slack workspace and our app                            | Yes (10-app limit)                                                                                   |
+| Teams in Agents Playground                             | Yes                                                                                                  |
+| Real Teams tenant                                      | Risk: free M365 developer sandbox is eligibility-based; trials want a card. Don't enter card details |
+| Teams bot registration                                 | Teams channel is free; Azure Bot resource needs a subscription                                       |
+| Dev Tunnels, ngrok, Docker Desktop, Node, VS Code, OBS | Yes                                                                                                  |
 
 ## Demand evidence (why this is worth building)
 
