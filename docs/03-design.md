@@ -38,8 +38,8 @@ The core contract (command in, message out, port methods) was decided on Nov 26.
 
 | Command                       | Who can run it | Behaviour                                                                                                |
 | ----------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
-| `status <flag>`               | Anyone         | One line per environment: on/off, value                                                                  |
-| `search <text>`               | Anyone         | Up to 10 matching flags                                                                                  |
+| `status <flag>`               | Anyone         | One line per environment: on/off, value. Suggests close names when the flag isn't found                  |
+| `search <text>`               | Anyone         | Up to 10 matching flags; says when there may be more                                                     |
 | `on <flag> <env>`             | Operators      | Non-production: immediate. Production: approval request                                                  |
 | `off <flag> <env> <reason>`   | Operators      | Always immediate, reason required, visible to the channel                                                |
 | `subscribe <flag or *> <env>` | Anyone         | Notify this channel or conversation on changes                                                           |

@@ -6,10 +6,22 @@ import type { FlagsPort, StorePort } from '../ports/index.js';
 // Any call fails loudly, since these tests must not touch flags or storage.
 const unused = new Proxy({}, { get: () => () => Promise.reject(new Error('not used')) });
 
+// A Flagsmith with one flag in one environment, for the routing tests.
+const oneFlag: FlagsPort = {
+  listEnvironments: async () => [{ name: 'dev', key: 'dev-key' }],
+  findFlag: async () => ({ id: 1, name: 'checkout', description: '' }),
+  searchFlags: async () => [{ id: 1, name: 'checkout', description: '' }],
+  getStates: async () => [
+    { featureStateId: 1, environmentKey: 'dev-key', enabled: true, value: null },
+  ],
+  getState: () => Promise.reject(new Error('not used')),
+  setEnabled: () => Promise.reject(new Error('not used')),
+};
+
 // A core with test config and no real adapters.
-function makeCore() {
+function makeCore(flags: FlagsPort = unused as FlagsPort) {
   const deps: CoreDeps = {
-    flags: unused as FlagsPort,
+    flags,
     store: unused as StorePort,
     chats: {},
     clock: { now: () => new Date('2026-11-26T09:00:00Z') },
@@ -50,5 +62,15 @@ describe('createCore', () => {
     const reply = await makeCore().handleChat(text('Toggle checkout'));
     expect(reply.message.tone).toBe('danger');
     expect(reply.message.title).toBe('Unknown command: toggle');
+  });
+
+  it('routes status to Flagsmith', async () => {
+    const reply = await makeCore(oneFlag).handleChat(text('STATUS checkout'));
+    expect(reply.message.fields).toEqual([{ label: 'dev', value: 'on' }]);
+  });
+
+  it('routes search to Flagsmith', async () => {
+    const reply = await makeCore(oneFlag).handleChat(text('search check out'));
+    expect(reply.message.title).toBe('Flags matching "check out"');
   });
 });
