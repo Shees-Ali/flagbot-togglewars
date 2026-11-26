@@ -1,0 +1,68 @@
+# Design
+
+## Shape: ports and adapters
+
+The core holds every rule and knows no SDK. It talks only to ports. Each adapter implements one port.
+
+| Part | Type | Job |
+| --- | --- | --- |
+| Core | Domain | Command parser, commands, permissions, approvals, audit log, subscriptions, notification fan-out |
+| ChatPort | Port | Commands in from chat, neutral messages out |
+| Slack adapter | Adapter | Bolt, Socket Mode, renders neutral messages as Block Kit |
+| Teams adapter | Adapter | Teams SDK, renders neutral messages as Adaptive Cards |
+| FlagsPort | Port | Read and change flags |
+| Flagsmith adapter | Adapter | Admin API with Api-Key, base URL of any self-hosted instance |
+| EventsPort | Port | Flag change events in |
+| Webhook receiver | Adapter | Verifies `X-Flagsmith-Signature`, turns payloads into events |
+| StorePort | Port | Approvals, audit entries, subscriptions, Teams conversation references |
+| Storage adapter | Adapter | SQLite |
+
+Rules:
+
+- Block Kit and Adaptive Cards never appear in the core. The core returns a neutral message and each chat adapter draws it its own way.
+- Adapters hold no business rules.
+- Adding Mattermost or Discord later means one new adapter.
+- The core is tested with fake adapters.
+
+The exact core contract (command in, message out, port methods) is decided on Nov 26 morning. See [05-implementation-plan.md](05-implementation-plan.md).
+
+## Commands (Slack and Teams)
+
+| Command | Who can run it | Behaviour |
+| --- | --- | --- |
+| `status <flag>` | Anyone | One line per environment: on/off, value |
+| `search <text>` | Anyone | Up to 10 matching flags |
+| `on <flag> <env>` | Operators | Non-production: immediate. Production: approval request |
+| `off <flag> <env> <reason>` | Operators | Always immediate, reason required, visible to the channel |
+| `subscribe <flag or *> <env>` | Anyone | Notify this channel or conversation on changes |
+| `help` | Anyone | List of commands |
+
+- Slack: `/flag <command> ...`
+- Teams has no slash commands: `@ToggleWars <command> ...`
+- Both adapters pass raw text to one parser in the core.
+
+## Approval flow
+
+1. Requester runs `on checkout prod`.
+2. Bot posts a request with Approve and Reject buttons.
+3. A different person on the approvers list clicks Approve. The requester approving their own request is refused.
+4. Core re-reads the state, calls FlagsPort, re-reads again, then updates the message: who approved, before, after, time.
+5. Audit entry written: who asked, who approved, before, after, time.
+6. Each request resolves once (double clicks are safe) and expires after the agreed time.
+
+## Permissions
+
+Open-source Flagsmith has no role-based access control, so the bot keeps its own lists in config: operators (can change non-production and request production) and approvers (can approve production). Chat user IDs, per platform.
+
+## State and webhooks
+
+- Every command re-reads state from the Admin API before acting, because Flagsmith webhooks are not retried.
+- Webhooks are used only to notify subscribed channels and to refresh open approval messages.
+- To check: whether `changed_by` in the webhook payload lets us tell bot-made changes from dashboard changes.
+
+## Message sketches
+
+- Status: flag name, description, one line per environment with on/off and value, link to dashboard.
+- Approval request: who asked, flag, environment, change (off to on), Approve and Reject buttons.
+- Kill switch done: flag, environment, who, reason, time.
+- Notification: flag, environment, old to new state, who changed it.
