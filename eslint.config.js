@@ -33,5 +33,26 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Adapters talk to each other only through the core, so its rules (like approvals) can't be skipped.
+    files: ['src/adapters/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.\\./(?!\\.\\./)',
+              message: 'An adapter must not import another adapter; go through the core.',
+            },
+            {
+              regex: '^\\.\\./\\.\\./(core/(?!types(/|$))|app(\\.js)?$)',
+              message: 'Adapters may import only core/types, ports and config.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );

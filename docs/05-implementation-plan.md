@@ -216,7 +216,7 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 
 ## Flagsmith side first
 
-Build and test this before any chat code. Confirm each call in Swagger at `http://localhost:8000/api/v1/docs/`.
+Build and test this before any chat code. Confirm each call in Swagger at `http://localhost:8000/api/v1/docs/` (the raw schema is at `/api/v1/swagger.json`).
 
 Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/urls.py`, `environments/urls.py`):
 
@@ -231,7 +231,11 @@ Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/ur
 
 - Every call sends `Authorization: Api-Key <organisation key>`.
 - Flagsmith's newer "future" endpoints (`environments/<key>/features/<id>/`) are marked experimental in its source. Use the stable `featurestates` route.
-- Check whether feature versioning is on for the environment; if it is, direct feature state edits may behave differently.
+- Feature versioning v2 (`use_v2_feature_versioning` on the environment) changes how edits work. The adapter still reads such environments but refuses to change them, with a clear message pointing to the dashboard.
+- The featurestates list also returns identity and segment overrides. The adapter keeps only the environment default (`identity` and `feature_segment` both null).
+- The PATCH reply has no value, so the adapter reads the state back after every change.
+- Paging follows only the query part of `next`, so the API key is never sent to a host Flagsmith names.
+- The environment list is cached for 60 seconds; flag state is never cached.
 - Environments are found through the Admin API and referred to by name in chat (`dev`, `prod`); config only marks which one is production.
 
 ## Day plan (Karachi time)
