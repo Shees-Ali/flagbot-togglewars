@@ -202,7 +202,7 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 - The answer to a click sets `replaceOriginal: true`; Slack and Teams edit the clicked message, so the core stores no message IDs.
 - The message shape is fixed. Adapters draw it as Block Kit or Adaptive Cards; nothing chat-specific reaches the core.
 - Environments come from `FlagsPort.listEnvironments()`; config only names the production ones. FlagsPort only ever sees environment keys. The Flagsmith project ID lives in the Flagsmith adapter's config, not the core.
-- Users in config are written `platform:userId`, as shown by `whoami`.
+- Users in config are written `platform:userId`, as shown by `whoami`. A bare ID stops start-up with a message showing the right form.
 - Expiry is checked when someone acts on a request; no timer. An expired request answers "expired, ask again".
 - For `off`, everything after the environment is the reason; quotes are optional.
 - User mistakes (unknown flag, missing reason, no permission) come back as a `danger` message, usually `private`. Only real failures (Flagsmith down) throw; the adapter then shows a generic error.
