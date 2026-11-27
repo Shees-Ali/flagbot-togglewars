@@ -21,5 +21,14 @@ export function hasOtherApprover(config: CoreConfig, actor: Actor): boolean {
 
 // A second person is the whole point of an approval, so the requester can never approve their own.
 export function canApprove(config: CoreConfig, approval: Approval, actor: Actor): boolean {
-  return isApprover(config, actor) && userKey(actor) !== userKey(approval.requestedBy);
+  return isApprover(config, actor) && !isRequester(approval, actor);
+}
+
+// Saying no changes nothing, so any approver may, and the requester may withdraw their own request.
+export function canReject(config: CoreConfig, approval: Approval, actor: Actor): boolean {
+  return isApprover(config, actor) || isRequester(approval, actor);
+}
+
+export function isRequester(approval: Approval, actor: Actor): boolean {
+  return userKey(actor) === userKey(approval.requestedBy);
 }

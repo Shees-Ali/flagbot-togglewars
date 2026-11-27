@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canApprove, hasOtherApprover, isApprover, isOperator, userKey } from './permissions.js';
+import {
+  canApprove,
+  canReject,
+  hasOtherApprover,
+  isApprover,
+  isOperator,
+  userKey,
+} from './permissions.js';
 import type { Actor, Approval, CoreConfig } from './types/index.js';
 
 const CONFIG: CoreConfig = {
@@ -49,6 +56,13 @@ describe('permissions', () => {
     expect(canApprove(CONFIG, approval, person('slack', 'U2'))).toBe(true);
     expect(canApprove(CONFIG, approval, person('slack', 'U1'))).toBe(false);
     expect(canApprove(CONFIG, approval, person('slack', 'U3'))).toBe(false);
+  });
+
+  it('lets any approver or the requester reject, but nobody else', () => {
+    const approval = approvalBy(person('slack', 'U3'));
+    expect(canReject(CONFIG, approval, person('slack', 'U1'))).toBe(true);
+    expect(canReject(CONFIG, approval, person('slack', 'U3'))).toBe(true);
+    expect(canReject(CONFIG, approval, person('slack', 'U4'))).toBe(false);
   });
 
   it('knows whether anyone besides the requester could approve', () => {

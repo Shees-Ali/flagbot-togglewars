@@ -6,6 +6,8 @@ const COMMANDS: [usage: string, description: string][] = [
   ['search <text>', 'Find up to 10 matching flags'],
   ['on <flag> <env>', 'Turn a flag on (production needs a second person to approve)'],
   ['off <flag> <env> <reason>', 'Turn a flag off right away, with a reason'],
+  ['approve <id>', 'Approve a production request (same as its button)'],
+  ['reject <id>', 'Reject a production request (same as its button)'],
   ['subscribe <flag or *> <env>', 'Get changes to a flag posted here'],
   ['setup', 'Check the Flagsmith connection and environments'],
   ['whoami', 'Show your user ID for the operators and approvers lists'],
