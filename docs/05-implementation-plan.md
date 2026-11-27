@@ -213,6 +213,12 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 
 - Teams has no private messages in channels; a `private` reply becomes a normal reply in the thread.
 - Teams conversation references live in the Teams adapter's own table, keyed by `Place`. They are not part of StorePort.
+- Slack acks every command and click first (Slack's 3-second limit), then answers through `response_url`.
+- Slack shows a `private` reply as an ephemeral "Only visible to you" message and a `channel` reply with `in_channel`.
+- A Slack click with `replaceOriginal` edits the clicked message (`replace_original`) and keeps who can see it. A refused click answers privately and leaves the request as it was.
+- Slack buttons use `action_id` `flagbot_approve` or `flagbot_reject`, with the approval ID as the button's value. The adapter ignores (but acks) any other button.
+- Slack bot scopes: `commands`, `chat:write`, and `chat:write.public` (so notifications can later reach public channels without an invite).
+- When the core throws, Slack shows a private generic error and the bot log gets the details; the request message is left alone.
 
 ## Flagsmith side first
 
