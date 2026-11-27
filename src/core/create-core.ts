@@ -4,6 +4,7 @@ import { helpReply } from './commands/help.js';
 import { searchReply } from './commands/search.js';
 import { statusReply } from './commands/status.js';
 import { unknownCommandReply } from './commands/unknown-command.js';
+import { whoamiReply } from './commands/whoami.js';
 import { parseCommand } from './parse-command.js';
 
 // Everything the core needs from outside; app.ts passes real adapters, tests pass fakes.
@@ -22,7 +23,7 @@ export type Core = {
   handleFlagChanged(event: FlagChangedEvent): Promise<void>;
 };
 
-// Read-only commands work so far: help, status and search.
+// Read-only commands work so far: help, status, search and whoami.
 export function createCore(deps: CoreDeps): Core {
   return {
     async handleChat(input) {
@@ -36,6 +37,8 @@ export function createCore(deps: CoreDeps): Core {
           return statusReply(deps.flags, deps.config, command.words[0] ?? '');
         case 'search':
           return searchReply(deps.flags, command.rest);
+        case 'whoami':
+          return whoamiReply(deps.config, input.actor);
         default:
           return unknownCommandReply(command.name);
       }

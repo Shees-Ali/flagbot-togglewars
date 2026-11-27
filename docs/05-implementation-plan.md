@@ -2,14 +2,14 @@
 
 ## Stack (decided)
 
-| Area      | Choice                                                                                                                        |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Language  | Node 20+ with TypeScript                                                                                                      |
-| Slack     | Bolt for JS in Socket Mode                                                                                                    |
-| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                  |
-| Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS) |
-| Tests     | Vitest; core tested with fake adapters                                                                                        |
-| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                        |
+| Area      | Choice                                                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language  | Node 22.13+ with TypeScript                                                                                                                                                                                                                                            |
+| Slack     | Bolt for JS in Socket Mode                                                                                                                                                                                                                                             |
+| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                                                                                                                                                           |
+| Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS). Through Node's built-in `node:sqlite` (decided Nov 27 over better-sqlite3: no dependency and no native build), which is why Node 22.13+ |
+| Tests     | Vitest; core tested with fake adapters                                                                                                                                                                                                                                 |
+| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                                                                                                                                                                 |
 
 ## Code standards (decided)
 
@@ -202,7 +202,7 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 - The answer to a click sets `replaceOriginal: true`; Slack and Teams edit the clicked message, so the core stores no message IDs.
 - The message shape is fixed. Adapters draw it as Block Kit or Adaptive Cards; nothing chat-specific reaches the core.
 - Environments come from `FlagsPort.listEnvironments()`; config only names the production ones. FlagsPort only ever sees environment keys. The Flagsmith project ID lives in the Flagsmith adapter's config, not the core.
-- Users in config are written `platform:userId`, as shown by `whoami`.
+- Users in config are written `platform:userId`, as shown by `whoami`. A bare ID stops start-up with a message showing the right form.
 - Expiry is checked when someone acts on a request; no timer. An expired request answers "expired, ask again".
 - For `off`, everything after the environment is the reason; quotes are optional.
 - User mistakes (unknown flag, missing reason, no permission) come back as a `danger` message, usually `private`. Only real failures (Flagsmith down) throw; the adapter then shows a generic error.

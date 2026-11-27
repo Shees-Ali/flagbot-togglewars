@@ -12,11 +12,15 @@ export type SlackConfig = { appToken: string; botToken: string };
 
 export type TeamsConfig = { clientId: string; clientSecret: string; tenantId: string };
 
+// Where the SQLite file lives; in Docker this points into a volume so data survives restarts.
+export type StorageConfig = { databasePath: string };
+
 // A platform is null when its keys are not set, meaning that platform is turned off.
 export type AppConfig = {
   flagsmith: FlagsmithConfig;
   slack: SlackConfig | null;
   teams: TeamsConfig | null;
+  storage: StorageConfig;
   core: CoreConfig;
 };
 
@@ -58,10 +62,11 @@ export function loadConfig(env: Env): AppConfig {
     },
     slack,
     teams,
+    storage: { databasePath: read(env, 'FLAGBOT_DATABASE_PATH') ?? './data/flagbot.sqlite' },
     core: {
       productionEnvironments: list(env, 'FLAGBOT_PRODUCTION_ENVIRONMENTS', ['production']),
-      operators: list(env, 'FLAGBOT_OPERATORS', []),
-      approvers: list(env, 'FLAGBOT_APPROVERS', []),
+      operators: userList(env, 'FLAGBOT_OPERATORS'),
+      approvers: userList(env, 'FLAGBOT_APPROVERS'),
       approvalTtlMinutes: read(env, 'FLAGBOT_APPROVAL_TTL_MINUTES')
         ? positiveInteger(env, 'FLAGBOT_APPROVAL_TTL_MINUTES')
         : 30,
@@ -107,6 +112,18 @@ function positiveInteger(env: Env, key: string): number {
   if (!Number.isInteger(value) || value <= 0)
     throw new ConfigError(`${key} must be a positive whole number`);
   return value;
+}
+
+// A bare ID like U123 would never match anyone, so it fails at start-up instead of silently denying access.
+function userList(env: Env, key: string): string[] {
+  const users = list(env, key, []);
+  const bare = users.find((user) => !/^(slack|teams):.+/.test(user));
+  if (bare) {
+    throw new ConfigError(
+      `${key}: write ${bare} as platform:userId, e.g. slack:${bare}. Run /flag whoami to see yours.`,
+    );
+  }
+  return users;
 }
 
 // Reads a comma-separated value, ignoring spaces and empty items.

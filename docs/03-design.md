@@ -15,7 +15,7 @@ The core holds every rule and knows no SDK. It talks only to ports. Each adapter
 | EventsPort        | Port    | Flag change events in                                                                                                |
 | Webhook receiver  | Adapter | Verifies `X-Flagsmith-Signature`, turns payloads into events                                                         |
 | StorePort         | Port    | Approvals, audit entries, subscriptions (Teams conversation references stay in the Teams adapter)                    |
-| Storage adapter   | Adapter | SQLite                                                                                                               |
+| Storage adapter   | Adapter | SQLite (`node:sqlite`): approvals, audit log, subscriptions                                                          |
 
 Rules:
 

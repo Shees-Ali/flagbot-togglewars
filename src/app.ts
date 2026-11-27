@@ -3,9 +3,10 @@ import 'dotenv/config';
 import { createFlagsmithFlags } from './adapters/flagsmith/create-flagsmith-flags.js';
 import { FlagsmithError } from './adapters/flagsmith/flagsmith-error.js';
 import { createSlackAdapter } from './adapters/slack/create-slack-adapter.js';
+import { createSqliteStore } from './adapters/storage/create-sqlite-store.js';
+import { openDatabase } from './adapters/storage/open-database.js';
 import { ConfigError, loadConfig } from './config/load-config.js';
 import { createCore } from './core/create-core.js';
-import type { StorePort } from './ports/index.js';
 
 // Starts Flagbot: read config, build adapters, connect them to the core.
 async function main(): Promise<void> {
@@ -19,12 +20,14 @@ async function main(): Promise<void> {
   const environments = await flags.listEnvironments();
   console.log(`Connected to Flagsmith: ${environments.map((env) => env.name).join(', ')}`);
 
+  const db = openDatabase(config.storage.databasePath);
+  console.log(`Storage ready at ${config.storage.databasePath}`);
+
   const slack = config.slack ? createSlackAdapter(config.slack) : null;
 
-  // TODO(Shees): replace the store placeholder with the storage adapter.
   const core = createCore({
     flags,
-    store: notBuiltYet<StorePort>('Storage adapter'),
+    store: createSqliteStore(db),
     chats: {},
     clock: { now: () => new Date() },
     config: config.core,
@@ -37,16 +40,11 @@ async function main(): Promise<void> {
   }
   stopOnSignal(async () => {
     await slack?.stop();
+    db.close();
   });
 }
 
-// Placeholder so `help` works before the real adapters land: any call fails with a clear message.
-function notBuiltYet<T extends object>(name: string): T {
-  const fail = () => Promise.reject(new Error(`${name} is not built yet`));
-  return new Proxy({} as T, { get: () => fail });
-}
-
-// Docker stop and Ctrl+C close the Slack connection cleanly instead of dropping it.
+// Docker stop and Ctrl+C close the Slack connection and the database cleanly instead of dropping them.
 function stopOnSignal(stop: () => Promise<void>): void {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {

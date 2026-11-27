@@ -47,5 +47,22 @@ describe('loadConfig', () => {
     expect(config.core.approvers).toEqual(['slack:U1', 'teams:29:abc']);
     expect(config.core.productionEnvironments).toEqual(['production']);
     expect(config.core.approvalTtlMinutes).toBe(30);
+    expect(config.storage.databasePath).toBe('./data/flagbot.sqlite');
+  });
+
+  it('rejects a user ID without its platform and shows how to write it', () => {
+    expect(() =>
+      loadConfig({ ...flagsmith, ...slack, FLAGBOT_OPERATORS: 'slack:U1, U0CM57UMDUN' }),
+    ).toThrow(
+      'FLAGBOT_OPERATORS: write U0CM57UMDUN as platform:userId, e.g. slack:U0CM57UMDUN. Run /flag whoami to see yours.',
+    );
+    expect(() => loadConfig({ ...flagsmith, ...slack, FLAGBOT_APPROVERS: 'discord:U1' })).toThrow(
+      'FLAGBOT_APPROVERS',
+    );
+  });
+
+  it('reads the database path from env', () => {
+    const config = loadConfig({ ...flagsmith, ...slack, FLAGBOT_DATABASE_PATH: '/data/f.sqlite' });
+    expect(config.storage.databasePath).toBe('/data/f.sqlite');
   });
 });
