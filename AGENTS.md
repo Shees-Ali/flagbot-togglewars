@@ -25,10 +25,10 @@ If code and docs disagree, ask before changing either. Update the docs when a de
 
 ## Stack
 
-- Node 20+, TypeScript (strict)
+- Node 22.13+, TypeScript (strict)
 - Slack: Bolt for JS in **Socket Mode** (no public URL)
 - Teams: Teams SDK for TypeScript (`@microsoft/teams.apps`), tested locally in DevTools or Agents Playground
-- Storage: SQLite (file on a Docker volume)
+- Storage: SQLite through Node's built-in `node:sqlite` (file on a Docker volume)
 - Tests: Vitest
 - Packaging: one `docker-compose.yml` with Flagsmith, the bot and a demo app
 

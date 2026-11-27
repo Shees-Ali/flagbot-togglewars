@@ -47,5 +47,11 @@ describe('loadConfig', () => {
     expect(config.core.approvers).toEqual(['slack:U1', 'teams:29:abc']);
     expect(config.core.productionEnvironments).toEqual(['production']);
     expect(config.core.approvalTtlMinutes).toBe(30);
+    expect(config.storage.databasePath).toBe('./data/flagbot.sqlite');
+  });
+
+  it('reads the database path from env', () => {
+    const config = loadConfig({ ...flagsmith, ...slack, FLAGBOT_DATABASE_PATH: '/data/f.sqlite' });
+    expect(config.storage.databasePath).toBe('/data/f.sqlite');
   });
 });

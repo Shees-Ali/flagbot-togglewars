@@ -2,14 +2,14 @@
 
 ## Stack (decided)
 
-| Area      | Choice                                                                                                                        |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Language  | Node 20+ with TypeScript                                                                                                      |
-| Slack     | Bolt for JS in Socket Mode                                                                                                    |
-| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                  |
-| Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS) |
-| Tests     | Vitest; core tested with fake adapters                                                                                        |
-| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                        |
+| Area      | Choice                                                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language  | Node 22.13+ with TypeScript                                                                                                                                                                                                                                            |
+| Slack     | Bolt for JS in Socket Mode                                                                                                                                                                                                                                             |
+| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                                                                                                                                                           |
+| Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS). Through Node's built-in `node:sqlite` (decided Nov 27 over better-sqlite3: no dependency and no native build), which is why Node 22.13+ |
+| Tests     | Vitest; core tested with fake adapters                                                                                                                                                                                                                                 |
+| Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                                                                                                                                                                 |
 
 ## Code standards (decided)
 

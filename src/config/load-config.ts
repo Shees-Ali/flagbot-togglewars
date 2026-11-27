@@ -12,11 +12,15 @@ export type SlackConfig = { appToken: string; botToken: string };
 
 export type TeamsConfig = { clientId: string; clientSecret: string; tenantId: string };
 
+// Where the SQLite file lives; in Docker this points into a volume so data survives restarts.
+export type StorageConfig = { databasePath: string };
+
 // A platform is null when its keys are not set, meaning that platform is turned off.
 export type AppConfig = {
   flagsmith: FlagsmithConfig;
   slack: SlackConfig | null;
   teams: TeamsConfig | null;
+  storage: StorageConfig;
   core: CoreConfig;
 };
 
@@ -58,6 +62,7 @@ export function loadConfig(env: Env): AppConfig {
     },
     slack,
     teams,
+    storage: { databasePath: read(env, 'FLAGBOT_DATABASE_PATH') ?? './data/flagbot.sqlite' },
     core: {
       productionEnvironments: list(env, 'FLAGBOT_PRODUCTION_ENVIRONMENTS', ['production']),
       operators: list(env, 'FLAGBOT_OPERATORS', []),

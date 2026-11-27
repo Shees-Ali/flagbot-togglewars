@@ -69,6 +69,11 @@ describe('createCore', () => {
     expect(reply.message.fields).toEqual([{ label: 'dev', value: 'on' }]);
   });
 
+  it('routes whoami to the person who typed it', async () => {
+    const reply = await makeCore().handleChat(text('whoami'));
+    expect(reply.message.fields[0]).toEqual({ label: 'ID', value: 'slack:U1' });
+  });
+
   it('routes search to Flagsmith', async () => {
     const reply = await makeCore(oneFlag).handleChat(text('search check out'));
     expect(reply.message.title).toBe('Flags matching "check out"');

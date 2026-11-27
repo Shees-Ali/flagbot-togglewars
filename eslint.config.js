@@ -21,7 +21,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@slack/*', '@microsoft/*', 'better-sqlite3', 'pg', 'dotenv'],
+              group: ['@slack/*', '@microsoft/*', 'node:sqlite', 'better-sqlite3', 'pg', 'dotenv'],
               message: 'No SDKs in core or ports.',
             },
             {
