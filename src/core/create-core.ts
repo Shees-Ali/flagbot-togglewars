@@ -2,6 +2,7 @@ import type { ChatPort, Clock, FlagsPort, StorePort } from '../ports/index.js';
 import type { ChatInput, CoreConfig, FlagChangedEvent, Platform, Reply } from './types/index.js';
 import { helpReply } from './commands/help.js';
 import { offReply } from './commands/off.js';
+import { onReply } from './commands/on.js';
 import { searchReply } from './commands/search.js';
 import { statusReply } from './commands/status.js';
 import { unknownCommandReply } from './commands/unknown-command.js';
@@ -24,7 +25,7 @@ export type Core = {
   handleFlagChanged(event: FlagChangedEvent): Promise<void>;
 };
 
-// Works so far: help, status, search, whoami and the off kill switch.
+// Works so far: help, status, search, whoami, off, and on (production asks for approval).
 export function createCore(deps: CoreDeps): Core {
   return {
     async handleChat(input) {
@@ -42,6 +43,8 @@ export function createCore(deps: CoreDeps): Core {
           return whoamiReply(deps.config, input.actor);
         case 'off':
           return offReply(deps, input.actor, command);
+        case 'on':
+          return onReply(deps, input.actor, input.place, command);
         default:
           return unknownCommandReply(command.name);
       }

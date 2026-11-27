@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { FlagsPort } from '../../ports/index.js';
 import { parseCommand } from '../parse-command.js';
-import { ADA, CY, fakeFlags, fakeStore, testDeps } from '../test-fakes.js';
+import { ADA, CY, fakeFlags, fakeStore, testDeps, untouchableFlags } from '../test-fakes.js';
 import { offReply } from './off.js';
 
-// Any Flagsmith call fails, to prove a refused command never reaches Flagsmith.
-const untouchable = new Proxy({} as FlagsPort, {
-  get: () => () => Promise.reject(new Error('Flagsmith should not be called')),
-});
+const untouchable = untouchableFlags();
 
 // Production starts on, so there is something to turn off.
 function setup() {

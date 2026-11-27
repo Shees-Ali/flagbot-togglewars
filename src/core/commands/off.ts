@@ -5,7 +5,8 @@ import { isOperator } from '../permissions.js';
 import { readReason } from '../read-reason.js';
 import type { Actor, Reply } from '../types/index.js';
 import { alreadySetReply, notOperatorReply, turnedOffReply } from './change-messages.js';
-import { isReply, resolveTarget } from './resolve-target.js';
+import { isReply } from './is-reply.js';
+import { resolveTarget } from './resolve-target.js';
 import { userErrorReply } from './user-error.js';
 
 const USAGE = 'Usage: `off <flag> <env> <reason>`';

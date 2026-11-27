@@ -62,6 +62,8 @@ The core contract (command in, message out, port methods) was decided on Nov 26.
 5. Audit entry written: who asked, who approved, before, after, time.
 6. Each request resolves once (double clicks are safe) and expires after 30 minutes. Expiry is checked when someone clicks; there is no timer.
 
+- If nobody on the approvers list besides the requester could approve, `on` refuses straight away and says to add a second approver, so no request sits there unapprovable.
+
 ## Permissions
 
 Open-source Flagsmith has no role-based access control, so the bot keeps its own lists in config: operators (can change non-production and request production) and approvers (can approve production). Chat user IDs, written `platform:userId` (for example `slack:U123`), as shown by `whoami`.
@@ -75,6 +77,7 @@ Open-source Flagsmith has no role-based access control, so the bot keeps its own
 ## Message sketches
 
 - Status: flag name, description, one line per environment with on/off and value, link to dashboard.
-- Approval request: who asked, flag, environment, change (off to on), Approve and Reject buttons.
+- Approval request: who asked, flag, environment, change (off to on), expiry time, request ID (for typing `approve <id>`), Approve and Reject buttons.
+- Turned on outside production: flag, environment, who, change, time.
 - Kill switch done: flag, environment, who, reason, time.
 - Notification: flag, environment, old to new state, who changed it.

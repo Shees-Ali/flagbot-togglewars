@@ -65,6 +65,13 @@ export function fakeFlags(
   };
 }
 
+// Every call fails, to prove a refused command never reaches Flagsmith.
+export function untouchableFlags(): FlagsPort {
+  return new Proxy({} as FlagsPort, {
+    get: () => () => Promise.reject(new Error('Flagsmith should not be called')),
+  });
+}
+
 export type FakeStore = StorePort & { approvals: Map<string, Approval>; audit: AuditEntry[] };
 
 // Same first-caller-wins rule as the SQLite store, kept in memory.

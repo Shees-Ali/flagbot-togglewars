@@ -5,10 +5,10 @@ import type { Actor, Reply } from '../types/index.js';
 import type { Target } from './resolve-target.js';
 import { userErrorReply } from './user-error.js';
 
-const onOff = (enabled: boolean) => (enabled ? 'on' : 'off');
+export const onOff = (enabled: boolean) => (enabled ? 'on' : 'off');
 
 // Shows the move itself (on → off), so the channel sees what changed and not just that something did.
-function describeChange(result: ChangeResult): string {
+export function describeChange(result: ChangeResult): string {
   return `${onOff(result.before)} → ${onOff(result.after)}`;
 }
 
@@ -31,6 +31,30 @@ export function alreadySetReply(target: Target): Reply {
       text: 'Nothing changed.',
       fields: [],
       buttons: [],
+    },
+  };
+}
+
+// A non-production change needs no approval, but the channel still sees who made it.
+export function turnedOnReply(
+  target: Target,
+  actor: Actor,
+  result: ChangeResult,
+  dashboardUrl: string,
+): Reply {
+  return {
+    visibility: 'channel',
+    replaceOriginal: false,
+    message: {
+      tone: 'success',
+      title: `${target.flag.name} turned on in ${target.environment.name}`,
+      fields: [
+        { label: 'Turned on by', value: actor.displayName },
+        { label: 'Change', value: describeChange(result) },
+        { label: 'Time', value: formatTime(result.at) },
+      ],
+      buttons: [],
+      link: { label: 'Open in Flagsmith', url: dashboardUrl },
     },
   };
 }

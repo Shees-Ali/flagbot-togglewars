@@ -93,4 +93,16 @@ describe('createCore', () => {
     expect(reply.message.title).toBe('checkout turned off in production');
     expect(flags.setCalls).toHaveLength(1);
   });
+
+  it('routes on, asking for approval in production', async () => {
+    const core = createCore(testDeps());
+    const input: ChatInput = {
+      kind: 'text',
+      text: 'on checkout production',
+      actor: ADA,
+      place: PLACE,
+    };
+    const reply = await core.handleChat(input);
+    expect(reply.message.title).toBe('Approval needed: turn checkout on in production');
+  });
 });

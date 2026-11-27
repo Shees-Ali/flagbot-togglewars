@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeFlags, testDeps } from '../test-fakes.js';
-import { isReply, resolveTarget } from './resolve-target.js';
+import { isReply } from './is-reply.js';
+import { resolveTarget } from './resolve-target.js';
 
 describe('resolveTarget', () => {
   it('finds the flag, the environment and its current state', async () => {

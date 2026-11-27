@@ -35,8 +35,3 @@ export async function resolveTarget(
   }
   return { flag, environment, state };
 }
-
-// Tells a found target apart from an error reply.
-export function isReply(value: Target | Reply): value is Reply {
-  return 'visibility' in value;
-}
