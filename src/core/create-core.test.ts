@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCore, type CoreDeps } from './create-core.js';
 import type { ChatInput } from './types/index.js';
 import type { FlagsPort, StorePort } from '../ports/index.js';
+import { ADA, fakeFlags, PLACE, testDeps } from './test-fakes.js';
 
 // Any call fails loudly, since these tests must not touch flags or storage.
 const unused = new Proxy({}, { get: () => () => Promise.reject(new Error('not used')) });
@@ -77,5 +78,19 @@ describe('createCore', () => {
   it('routes search to Flagsmith', async () => {
     const reply = await makeCore(oneFlag).handleChat(text('search check out'));
     expect(reply.message.title).toBe('Flags matching "check out"');
+  });
+
+  it('routes off to the kill switch', async () => {
+    const flags = fakeFlags({ 'prod-key': true });
+    const core = createCore(testDeps({ flags }));
+    const input: ChatInput = {
+      kind: 'text',
+      text: 'off checkout production broken',
+      actor: ADA,
+      place: PLACE,
+    };
+    const reply = await core.handleChat(input);
+    expect(reply.message.title).toBe('checkout turned off in production');
+    expect(flags.setCalls).toHaveLength(1);
   });
 });

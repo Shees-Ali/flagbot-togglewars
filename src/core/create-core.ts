@@ -1,6 +1,7 @@
 import type { ChatPort, Clock, FlagsPort, StorePort } from '../ports/index.js';
 import type { ChatInput, CoreConfig, FlagChangedEvent, Platform, Reply } from './types/index.js';
 import { helpReply } from './commands/help.js';
+import { offReply } from './commands/off.js';
 import { searchReply } from './commands/search.js';
 import { statusReply } from './commands/status.js';
 import { unknownCommandReply } from './commands/unknown-command.js';
@@ -23,7 +24,7 @@ export type Core = {
   handleFlagChanged(event: FlagChangedEvent): Promise<void>;
 };
 
-// Read-only commands work so far: help, status, search and whoami.
+// Works so far: help, status, search, whoami and the off kill switch.
 export function createCore(deps: CoreDeps): Core {
   return {
     async handleChat(input) {
@@ -39,6 +40,8 @@ export function createCore(deps: CoreDeps): Core {
           return searchReply(deps.flags, command.rest);
         case 'whoami':
           return whoamiReply(deps.config, input.actor);
+        case 'off':
+          return offReply(deps, input.actor, command);
         default:
           return unknownCommandReply(command.name);
       }
