@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { createFlagsmithFlags } from './adapters/flagsmith/create-flagsmith-flags.js';
 import { FlagsmithError } from './adapters/flagsmith/flagsmith-error.js';
 import { createSlackAdapter } from './adapters/slack/create-slack-adapter.js';
+import { createTeamsAdapter } from './adapters/teams/create-teams-adapter.js';
 import { createSqliteStore } from './adapters/storage/create-sqlite-store.js';
 import { openDatabase } from './adapters/storage/open-database.js';
 import { ConfigError, loadConfig } from './config/load-config.js';
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
   console.log(`Storage ready at ${config.storage.databasePath}`);
 
   const slack = config.slack ? createSlackAdapter(config.slack) : null;
+  const teams = config.teams ? createTeamsAdapter(config.teams) : null;
 
   const core = createCore({
     flags,
@@ -33,18 +35,22 @@ async function main(): Promise<void> {
     config: config.core,
   });
 
-  // TODO(partner): start the Teams adapter when its config is present.
   if (slack) {
     await slack.start(core);
     console.log('Slack connected over Socket Mode. Try /flag help in any channel.');
   }
+  if (teams) {
+    await teams.start(core);
+    console.log(`Teams listening on ${teams.endpoint}. Try @Flagbot help.`);
+  }
   stopOnSignal(async () => {
     await slack?.stop();
+    await teams?.stop();
     db.close();
   });
 }
 
-// Docker stop and Ctrl+C close the Slack connection and the database cleanly instead of dropping them.
+// Docker stop and Ctrl+C close the Slack connection, the Teams server and the database cleanly instead of dropping them.
 function stopOnSignal(stop: () => Promise<void>): void {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {

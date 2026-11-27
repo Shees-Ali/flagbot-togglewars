@@ -27,7 +27,7 @@ If code and docs disagree, ask before changing either. Update the docs when a de
 
 - Node 22.13+, TypeScript (strict)
 - Slack: Bolt for JS in **Socket Mode** (no public URL)
-- Teams: Teams SDK for TypeScript (`@microsoft/teams.apps`), tested locally in DevTools or Agents Playground
+- Teams: Teams SDK for TypeScript (`@microsoft/teams.apps`), tested locally in Microsoft 365 Agents Playground (`TEAMS_LOCAL=true`; DevTools is deprecated)
 - Storage: SQLite through Node's built-in `node:sqlite` (file on a Docker volume)
 - Tests: Vitest
 - Packaging: one `docker-compose.yml` with Flagsmith, the bot and a demo app

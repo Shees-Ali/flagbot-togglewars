@@ -1,62 +1,65 @@
 # Teams setup guide
 
-Goal: a working Teams bot that answers in under 3 hours on Nov 26. Start with the free local tools; move to real Teams only if we have a tenant.
+Flagbot runs in Teams through the Teams SDK for TypeScript (`@microsoft/teams.apps` 2.2.1). Try it locally in Microsoft 365 Agents Playground with no Microsoft account; move to real Teams only with a tenant that allows custom apps.
 
 ## How a Teams bot differs from our Slack bot
 
-|               | Slack                                         | Teams                                                                                                                          |
-| ------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Connection    | Bot connects out (Socket Mode), no public URL | Teams calls our HTTP endpoint `/api/messages`; real Teams needs a public HTTPS URL (tunnel)                                    |
-| Commands      | Slash command `/flag`                         | No slash commands: users type `@Flagbot status checkout`                                                                       |
-| Rich messages | Block Kit                                     | Adaptive Cards                                                                                                                 |
-| Free testing  | Free workspace                                | DevTools in the browser, or Agents Playground; real Teams needs a Microsoft 365 account with custom app upload ("sideloading") |
-| Notifications | Post to a channel                             | Proactive message to a saved conversation reference                                                                            |
+|               | Slack                                         | Teams                                                                                       |
+| ------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Connection    | Bot connects out (Socket Mode), no public URL | Teams calls our HTTP endpoint `/api/messages`; real Teams needs a public HTTPS URL (tunnel) |
+| Commands      | Slash command `/flag`                         | No slash commands: users type `@Flagbot status checkout` (in a personal chat, no mention)   |
+| Rich messages | Block Kit                                     | Adaptive Cards (version 1.5)                                                                |
+| Free testing  | Free workspace                                | Agents Playground; real Teams needs a Microsoft 365 account with custom app upload          |
+| Notifications | Post to a channel                             | Proactive message to a saved conversation reference (not built yet, see below)              |
 
-## Path A: local testing, no Microsoft account (start here)
+## Path A: Agents Playground, no Microsoft account (start here)
 
-1. Install tools:
-   - `npm install -g @microsoft/teams.cli @microsoft/m365agentsplayground`
-   - Check: `teams --version`
-2. Learn with Microsoft's sample in a scratch folder **outside our repo**:
-   - `teams project new typescript echo-bot`
-   - `cd echo-bot`, `npm install`, `npm run dev`
-   - The bot listens on port 3978; DevTools opens at `http://localhost:3979/devtools`, where you can chat with it in the browser.
-   - Agents Playground is the other option (it opens at `http://localhost:56150`).
-3. Read the sample's `src/index.ts`: it creates an `App`, listens for `message`, and replies with `send`.
+Teams DevTools (`@microsoft/teams.dev`) is deprecated, so we don't use it.
+
+1. Install the Playground once:
+   - `npm install -g @microsoft/m365agentsplayground`
+2. In `.env`, set `TEAMS_LOCAL=true` and leave `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` empty. Flagbot refuses to start if `TEAMS_LOCAL` is set next to real credentials, because local mode accepts requests without Teams sign-in.
+3. `npm run dev`. The log ends with `Teams listening on http://localhost:3978/api/messages`. Set `TEAMS_PORT` to use another port.
+4. In a second terminal: `agentsplayground -e http://localhost:3978/api/messages -c msteams`
+   - It prints `Listening on <port>`; open `http://localhost:<port>` (56150 unless that port is busy).
+   - Use `-c msteams`: the Approve and Reject buttons send a Teams-only invoke (`adaptiveCard/action`), which the `emulator` channel may not send.
+5. Type `help`, `whoami` and `status <flag>`. `whoami` shows the Playground user as `teams:00000000-0000-0000-0000-0000000000020`; add it to `FLAGBOT_OPERATORS` and restart to try `off` and `on`.
+
+### Testing the production approval in the Playground
+
+The Playground has one signed-in user (Alex Wilber), and an approval needs a second person. What works:
+
+- Clicking Approve as the requester: the refusal shows as a note under the card, only for the clicker, and the card stays as it was.
+- A second approver: the Playground's **Mock an Activity > Custom activity** lets you send any activity with any `from`. Copy the Approve click from the Log Panel (click the `invoke` line), change `from` to another user (for example `"aadObjectId": "00000000-0000-0000-0000-0000000000021"`, which you also add to `FLAGBOT_APPROVERS`) and send it. Posting the same JSON to `http://localhost:3978/api/messages` with `curl` works too, since local mode needs no token.
+- After an approval, the request card is replaced in place by the result.
 
 ## Path B: real Teams (only with a tenant that allows custom apps)
 
-Optional. We have a possible company Microsoft 365 account; use it only with the company's OK, in a test chat, and never for the demo's main path.
+Optional. Use a company tenant only with the company's OK, in a test chat, and never for the demo's main path.
 
-1. `teams login`, then `teams status`. It must say **Sideloading: enabled**; if not, an admin has to turn on custom app upload.
+1. `npm install -g @microsoft/teams.cli`, then `teams login` and `teams status`. It must say **Sideloading: enabled**.
 2. Start a tunnel to port 3978 (Dev Tunnels or ngrok) to get an `https://` address.
-3. `teams app create --name flagbot --endpoint https://<tunnel-host>/api/messages --env .env`
-   - Registers the bot, writes its credentials into `.env`, and prints an "Install in Teams" link.
-4. Run the bot, open the link, add it to a chat or team, send `@Flagbot help`.
+3. `teams app create --name flagbot --endpoint https://<tunnel-host>/api/messages --env .env`. It writes `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` into `.env` and prints an "Install in Teams" link. Remove `TEAMS_LOCAL` first.
+4. `npm run dev`, open the link, add Flagbot to a chat or team, send `@Flagbot help`.
 
-The CLI reports Azure CLI as not required for its quickstart. If outbound replies fail with 401 on a portal-only registration, fall back to Path A for the demo.
+The same code runs in both paths: the credentials alone decide the mode.
 
-## Fitting it into our design
+## How the adapter works
 
-- `npm i @microsoft/teams.apps` inside our service.
-- The Teams adapter is one folder: receive message, strip the @mention, pass text to the core parser, render the neutral reply as an Adaptive Card.
-- Buttons on approval cards send a card action back to the bot; the adapter turns it into an approve or reject command.
-- Notifications: save the conversation reference when the bot is added or first messaged, in the Teams adapter's own table keyed by `Place`; send to it when a flag changes.
-- Teams channels have no private messages: a reply the core marks `private` is sent as a normal reply in the thread.
+- `src/adapters/teams/` mirrors the Slack adapter, one file per job: input mapping, card rendering, reply mapping, one handler per event.
+- Messages arrive on the SDK's `message` route. The SDK strips the `@Flagbot` mention (`activity.mentions.stripText`); the adapter also removes any leftover `<at>` tag, `@name` or `&nbsp;` before passing the text to the core parser.
+- The user ID is `from.aadObjectId` (the same person in every chat and team), falling back to `from.id`. Lists use `teams:<id>`.
+- Replies are Adaptive Cards: the title coloured by tone, the text, fields as a FactSet (blank values show `(none)`), buttons as `Action.Execute` with verb `flagbot` and data `{ flagbot: 'approve' | 'reject', approvalId }`, and the Flagsmith link as `Action.OpenUrl`.
+- Card text escapes `<`, `>` and `&`: Teams reads `<flag>` as an HTML tag and hides it otherwise.
+- Clicks arrive on the `card.action` route, and the handler's return value is the invoke response:
+  - A reply with `replaceOriginal` returns the new card (`application/vnd.microsoft.card.adaptive`). Teams shows that card only to the clicker, so the adapter also edits the original message (`replyToId`) so everyone sees the result.
+  - Any other reply (a refusal) returns a text note (`application/vnd.microsoft.activity.message`) that only the clicker sees; the card stays.
+- Teams has no private messages in chats or channels, so a `private` reply is sent like any other.
+- When the core throws, a message gets a generic error card and a click gets a generic error note; the details go to the bot log, never the activity or credentials.
+
+## Not built yet
+
+- Notifications (flag changed, `subscribe`): they need conversation references saved when the bot is added or first messaged, in the Teams adapter's own table keyed by `Place`. They come with the webhook and `subscribe` work.
 - In Docker the bot exposes port 3978 for Teams and talks to Flagsmith over the internal network.
 
-## Hour-by-hour (Nov 26)
-
-| Time   | Task                                                                               | Done when                          |
-| ------ | ---------------------------------------------------------------------------------- | ---------------------------------- |
-| Hour 1 | Run the sample, chat in DevTools, read the code                                    | Echo replies in the browser        |
-| Hour 2 | Same `App` inside our repo's Teams adapter, `help` and `status` with a fixed reply | `@Flagbot status x` returns a card |
-| Hour 3 | Wire to the core and Flagsmith adapter                                             | Real flag state shows in the card  |
-
-## To check in the docs on Nov 26
-
-- Exact event name for card button clicks in the TypeScript SDK
-- How to send a proactive message and what to store for it
-- How mentions appear in the incoming text
-
-Docs: https://microsoft.github.io/teams-sdk/typescript/ and https://github.com/microsoft/teams.ts
+Docs: https://microsoft.github.io/teams-sdk/typescript/, https://microsoft.github.io/teams-sdk/developer-tools/agents-playground and https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards
