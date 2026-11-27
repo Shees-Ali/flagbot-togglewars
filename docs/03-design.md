@@ -54,6 +54,7 @@ The core contract (command in, message out, port methods) was decided on Nov 26.
 - Both adapters pass raw text to one parser in the core.
 - `on` or `off` for a flag that is already in that state changes nothing and writes no audit entry; the reply says so privately.
 - A refused `on` or `off` (not an operator) shows the person's `platform:userId`, so it can be added to `FLAGBOT_OPERATORS` straight away.
+- `setup` warns when no environment matches `FLAGBOT_PRODUCTION_ENVIRONMENTS`, when `FLAGBOT_OPERATORS` is empty, and when an operator has no approver other than themselves. If Flagsmith can't be reached, it shows the error and the `.env` keys to check.
 
 ## Approval flow
 

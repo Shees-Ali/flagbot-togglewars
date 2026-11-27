@@ -6,6 +6,7 @@ import { offReply } from './commands/off.js';
 import { onReply } from './commands/on.js';
 import { rejectReply } from './commands/reject.js';
 import { searchReply } from './commands/search.js';
+import { setupReply } from './commands/setup.js';
 import { statusReply } from './commands/status.js';
 import { unknownCommandReply } from './commands/unknown-command.js';
 import { whoamiReply } from './commands/whoami.js';
@@ -27,7 +28,7 @@ export type Core = {
   handleFlagChanged(event: FlagChangedEvent): Promise<void>;
 };
 
-// Works so far: help, status, search, whoami, off, on, and approve or reject for production.
+// Works so far: every command except subscribe, plus Approve and Reject clicks.
 export function createCore(deps: CoreDeps): Core {
   return {
     async handleChat(input) {
@@ -49,6 +50,8 @@ export function createCore(deps: CoreDeps): Core {
           return searchReply(deps.flags, command.rest);
         case 'whoami':
           return whoamiReply(deps.config, input.actor);
+        case 'setup':
+          return setupReply(deps);
         case 'off':
           return offReply(deps, input.actor, command);
         case 'on':

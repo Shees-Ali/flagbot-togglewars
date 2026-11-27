@@ -106,6 +106,11 @@ describe('createCore', () => {
     expect(reply.message.title).toBe('Approval needed: turn checkout on in production');
   });
 
+  it('routes setup to the configuration check', async () => {
+    const reply = await createCore(testDeps()).handleChat(text('setup'));
+    expect(reply.message.title).toBe('Flagbot is ready');
+  });
+
   it('routes an Approve click to the approval and edits the request', async () => {
     const flags = fakeFlags();
     const core = createCore(testDeps({ flags }));
