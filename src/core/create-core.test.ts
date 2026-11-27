@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCore, type CoreDeps } from './create-core.js';
 import type { ChatInput } from './types/index.js';
 import type { FlagsPort, StorePort } from '../ports/index.js';
+import { ADA, BO, fakeFlags, PLACE, testDeps } from './test-fakes.js';
 
 // Any call fails loudly, since these tests must not touch flags or storage.
 const unused = new Proxy({}, { get: () => () => Promise.reject(new Error('not used')) });
@@ -77,5 +78,85 @@ describe('createCore', () => {
   it('routes search to Flagsmith', async () => {
     const reply = await makeCore(oneFlag).handleChat(text('search check out'));
     expect(reply.message.title).toBe('Flags matching "check out"');
+  });
+
+  it('routes off to the kill switch', async () => {
+    const flags = fakeFlags({ 'prod-key': true });
+    const core = createCore(testDeps({ flags }));
+    const input: ChatInput = {
+      kind: 'text',
+      text: 'off checkout production broken',
+      actor: ADA,
+      place: PLACE,
+    };
+    const reply = await core.handleChat(input);
+    expect(reply.message.title).toBe('checkout turned off in production');
+    expect(flags.setCalls).toHaveLength(1);
+  });
+
+  it('routes on, asking for approval in production', async () => {
+    const core = createCore(testDeps());
+    const input: ChatInput = {
+      kind: 'text',
+      text: 'on checkout production',
+      actor: ADA,
+      place: PLACE,
+    };
+    const reply = await core.handleChat(input);
+    expect(reply.message.title).toBe('Approval needed: turn checkout on in production');
+  });
+
+  it('routes setup to the configuration check', async () => {
+    const reply = await createCore(testDeps()).handleChat(text('setup'));
+    expect(reply.message.title).toBe('Flagbot is ready');
+  });
+
+  it('routes an Approve click to the approval and edits the request', async () => {
+    const flags = fakeFlags();
+    const core = createCore(testDeps({ flags }));
+    const asked = await core.handleChat({
+      kind: 'text',
+      text: 'on checkout production',
+      actor: ADA,
+      place: PLACE,
+    });
+    const approvalId = asked.message.buttons[0]?.action.approvalId ?? '';
+
+    const reply = await core.handleChat({
+      kind: 'action',
+      action: { name: 'approve', approvalId },
+      actor: BO,
+      place: PLACE,
+    });
+    expect(reply.replaceOriginal).toBe(true);
+    expect(reply.message.title).toBe('checkout turned on in production');
+    expect(flags.setCalls).toEqual([
+      { environmentKey: 'prod-key', featureStateId: 2, enabled: true },
+    ]);
+  });
+
+  it('routes a Reject click and a typed reject', async () => {
+    const core = createCore(testDeps());
+    const ask = () =>
+      core.handleChat({ kind: 'text', text: 'on checkout production', actor: ADA, place: PLACE });
+    const first = (await ask()).message.buttons[1]?.action.approvalId ?? '';
+    const second = (await ask()).message.buttons[1]?.action.approvalId ?? '';
+
+    const clicked = await core.handleChat({
+      kind: 'action',
+      action: { name: 'reject', approvalId: first },
+      actor: BO,
+      place: PLACE,
+    });
+    expect(clicked.replaceOriginal).toBe(true);
+
+    const typed = await core.handleChat({
+      kind: 'text',
+      text: `reject ${second}`,
+      actor: BO,
+      place: PLACE,
+    });
+    expect(typed.replaceOriginal).toBe(false);
+    expect(typed.message.title).toBe('Request to turn checkout on in production rejected');
   });
 });

@@ -1,6 +1,8 @@
-import { App } from '@slack/bolt';
+import { App, type BlockAction, type ButtonAction } from '@slack/bolt';
 import { ConfigError, type SlackConfig } from '../../config/load-config.js';
 import type { Core } from '../../core/create-core.js';
+import { BUTTON_ACTION_PATTERN } from './action-ids.js';
+import { handleButtonClick } from './handle-button-click.js';
 import { handleSlashCommand } from './handle-slash-command.js';
 import { logFailure } from './log-failure.js';
 
@@ -31,6 +33,9 @@ export function createSlackAdapter(config: SlackConfig): SlackAdapter {
   return {
     async start(core) {
       app.command('/flag', (args) => handleSlashCommand(core, args));
+      app.action<BlockAction<ButtonAction>>(BUTTON_ACTION_PATTERN, (args) =>
+        handleButtonClick(core, args),
+      );
       app.error(async (error) => logFailure('listener', error));
       await explainTokenErrors(
         () => app.init(),

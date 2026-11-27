@@ -1,7 +1,12 @@
 import type { ChatPort, Clock, FlagsPort, StorePort } from '../ports/index.js';
 import type { ChatInput, CoreConfig, FlagChangedEvent, Platform, Reply } from './types/index.js';
+import { approveReply } from './commands/approve.js';
 import { helpReply } from './commands/help.js';
+import { offReply } from './commands/off.js';
+import { onReply } from './commands/on.js';
+import { rejectReply } from './commands/reject.js';
 import { searchReply } from './commands/search.js';
+import { setupReply } from './commands/setup.js';
 import { statusReply } from './commands/status.js';
 import { unknownCommandReply } from './commands/unknown-command.js';
 import { whoamiReply } from './commands/whoami.js';
@@ -23,11 +28,17 @@ export type Core = {
   handleFlagChanged(event: FlagChangedEvent): Promise<void>;
 };
 
-// Read-only commands work so far: help, status, search and whoami.
+// Works so far: every command except subscribe, plus Approve and Reject clicks.
 export function createCore(deps: CoreDeps): Core {
   return {
     async handleChat(input) {
-      if (input.kind === 'action') return unknownCommandReply(input.action.name);
+      if (input.kind === 'action') {
+        // A click edits the request message in place; a typed approve or reject posts a new one.
+        const { name, approvalId } = input.action;
+        return name === 'approve'
+          ? approveReply(deps, input.actor, approvalId, true)
+          : rejectReply(deps, input.actor, approvalId, true);
+      }
       const command = parseCommand(input.text);
       switch (command.name) {
         case '':
@@ -39,6 +50,16 @@ export function createCore(deps: CoreDeps): Core {
           return searchReply(deps.flags, command.rest);
         case 'whoami':
           return whoamiReply(deps.config, input.actor);
+        case 'setup':
+          return setupReply(deps);
+        case 'off':
+          return offReply(deps, input.actor, command);
+        case 'on':
+          return onReply(deps, input.actor, input.place, command);
+        case 'approve':
+          return approveReply(deps, input.actor, command.words[0] ?? '', false);
+        case 'reject':
+          return rejectReply(deps, input.actor, command.words[0] ?? '', false);
         default:
           return unknownCommandReply(command.name);
       }

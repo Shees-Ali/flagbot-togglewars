@@ -44,7 +44,7 @@ Rules for this journey:
 ## Packaging checklist
 
 - [ ] `docker-compose.yml`: Flagsmith (API, database), the bot, a demo app
-- [ ] Slack app manifest with Socket Mode, `/flag`, interactivity, scopes
+- [x] Slack app manifest with Socket Mode, `/flag`, interactivity, scopes (`slack-manifest.yml`)
 - [ ] Teams app package or Agents Playground steps
 - [ ] `.env.example`: only needed keys, each with where to find it
 - [ ] Seed script: demo project, environments and flags via the Admin API on first start
