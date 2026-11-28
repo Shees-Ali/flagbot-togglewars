@@ -61,7 +61,7 @@ The same code runs in both paths: the credentials alone decide the mode.
 
 - `@Flagbot subscribe <flag or *> <env>` in a chat or channel; Flagbot posts a card there whenever Flagsmith sends a webhook for that flag.
 - Teams needs the conversation's `serviceUrl` to post. The adapter remembers it from every incoming message (in memory). Real Teams falls back to the SDK default when it hasn't heard from a conversation since a restart. In the Playground, send any message in the conversation after restarting Flagbot or the Playground, because the Playground's address changes every run.
-- Tested in the Playground with a webhook signed the way Flagsmith signs it: the card shows the flag, environment, who changed it, on → off and the time.
+- Tested end to end with a local self-hosted Flagsmith (`SSRF_ALLOWED_HOSTS: host.docker.internal`): a dashboard flip posted a card to the Playground and to Slack, showing the flag, environment, who changed it (the user's email, or the API key's name for API changes), on → off and the time.
 
 ## Not built yet
 
