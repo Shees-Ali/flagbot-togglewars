@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   const core = createCore({
     flags,
     store: createSqliteStore(db),
-    chats: {},
+    chats: { ...(slack ? { slack: slack.chat } : {}) },
     clock: { now: () => new Date() },
     config: config.core,
   });
