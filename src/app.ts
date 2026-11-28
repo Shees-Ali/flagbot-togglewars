@@ -1,12 +1,15 @@
 // Loads .env into process.env before anything reads it.
 import 'dotenv/config';
 import { createFlagsmithFlags } from './adapters/flagsmith/create-flagsmith-flags.js';
+import { createWebhookReceiver } from './adapters/flagsmith/create-webhook-receiver.js';
+import { createEnvironmentKeys } from './adapters/flagsmith/environment-keys.js';
+import { createFlagsmithHttp } from './adapters/flagsmith/flagsmith-http.js';
 import { FlagsmithError } from './adapters/flagsmith/flagsmith-error.js';
 import { createSlackAdapter } from './adapters/slack/create-slack-adapter.js';
 import { createTeamsAdapter } from './adapters/teams/create-teams-adapter.js';
 import { createSqliteStore } from './adapters/storage/create-sqlite-store.js';
 import { openDatabase } from './adapters/storage/open-database.js';
-import { ConfigError, loadConfig } from './config/load-config.js';
+import { ConfigError, loadConfig, type FlagsmithConfig } from './config/load-config.js';
 import { createCore } from './core/create-core.js';
 
 // Starts Flagbot: read config, build adapters, connect them to the core.
@@ -26,6 +29,7 @@ async function main(): Promise<void> {
 
   const slack = config.slack ? createSlackAdapter(config.slack) : null;
   const teams = config.teams ? createTeamsAdapter(config.teams) : null;
+  const webhooks = createWebhooks(config.flagsmith);
 
   const core = createCore({
     flags,
@@ -43,10 +47,28 @@ async function main(): Promise<void> {
     await teams.start(core);
     console.log(`Teams listening on ${teams.endpoint}. Try @Flagbot help.`);
   }
+  if (webhooks) {
+    webhooks.onFlagChanged((event) => core.handleFlagChanged(event));
+    await webhooks.start();
+    console.log(`Listening for Flagsmith webhooks on ${webhooks.url}.`);
+  } else {
+    console.log('Flag change notifications are off. Set FLAGSMITH_WEBHOOK_SECRET to turn them on.');
+  }
   stopOnSignal(async () => {
+    await webhooks?.stop();
     await slack?.stop();
     await teams?.stop();
     db.close();
+  });
+}
+
+// Without a secret anyone could post fake changes, so no secret means no receiver.
+function createWebhooks(config: FlagsmithConfig) {
+  if (!config.webhookSecret) return null;
+  return createWebhookReceiver({
+    port: config.webhookPort,
+    secret: config.webhookSecret,
+    environmentKeys: createEnvironmentKeys(createFlagsmithHttp(config), config.projectId),
   });
 }
 

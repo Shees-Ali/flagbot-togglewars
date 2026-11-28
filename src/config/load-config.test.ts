@@ -67,6 +67,20 @@ describe('loadConfig', () => {
     );
   });
 
+  it('listens for webhooks on port 3979 unless FLAGBOT_WEBHOOK_PORT says otherwise', () => {
+    expect(loadConfig({ ...flagsmith, ...slack }).flagsmith).toMatchObject({
+      webhookSecret: null,
+      webhookPort: 3979,
+    });
+    const custom = loadConfig({
+      ...flagsmith,
+      ...slack,
+      FLAGSMITH_WEBHOOK_SECRET: 'abc',
+      FLAGBOT_WEBHOOK_PORT: '4100',
+    });
+    expect(custom.flagsmith).toMatchObject({ webhookSecret: 'abc', webhookPort: 4100 });
+  });
+
   it('lists missing Flagsmith keys', () => {
     expect(() => loadConfig({ ...slack })).toThrow(ConfigError);
   });
