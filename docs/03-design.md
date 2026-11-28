@@ -77,9 +77,9 @@ Open-source Flagsmith has no role-based access control, so the bot keeps its own
 
 ## State and webhooks
 
-- Every command re-reads state from the Admin API before acting, because Flagsmith webhooks are not retried.
+- Every command re-reads state from the Admin API before acting. Webhooks can be lost (Flagsmith retries only on connection errors), so they never drive a change.
 - Webhooks are used only to notify subscribed channels. Open approval messages are updated when someone clicks, not by webhooks.
-- To check: whether `changed_by` in the webhook payload lets us tell bot-made changes from dashboard changes.
+- `changed_by` is the user's email for a dashboard change and the API key's name for an API change, so a change made through Flagbot shows the key's name (name the key `Flagbot`).
 
 ## Message sketches
 
