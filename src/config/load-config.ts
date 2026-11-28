@@ -6,6 +6,8 @@ export type FlagsmithConfig = {
   apiKey: string;
   projectId: number;
   webhookSecret: string | null;
+  // Where Flagbot listens for Flagsmith webhooks; only used when webhookSecret is set.
+  webhookPort: number;
 };
 
 export type SlackConfig = { appToken: string; botToken: string };
@@ -59,6 +61,9 @@ export function loadConfig(env: Env): AppConfig {
       apiKey: required(env, 'FLAGSMITH_API_KEY'),
       projectId: positiveInteger(env, 'FLAGSMITH_PROJECT_ID'),
       webhookSecret: read(env, 'FLAGSMITH_WEBHOOK_SECRET') ?? null,
+      webhookPort: read(env, 'FLAGBOT_WEBHOOK_PORT')
+        ? portNumber(env, 'FLAGBOT_WEBHOOK_PORT')
+        : DEFAULT_WEBHOOK_PORT,
     },
     slack,
     teams,
@@ -80,6 +85,7 @@ export function loadConfig(env: Env): AppConfig {
 
 const TEAMS_KEYS = ['CLIENT_ID', 'CLIENT_SECRET', 'TENANT_ID'];
 const DEFAULT_TEAMS_PORT = 3978;
+const DEFAULT_WEBHOOK_PORT = 3979;
 
 // TEAMS_LOCAL turns off Teams sign-in checks, so it must never run next to real credentials.
 function loadTeams(env: Env): TeamsConfig | null {

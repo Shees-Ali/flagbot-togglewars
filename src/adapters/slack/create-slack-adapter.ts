@@ -1,10 +1,12 @@
 import { App, type BlockAction, type ButtonAction } from '@slack/bolt';
 import { ConfigError, type SlackConfig } from '../../config/load-config.js';
 import type { Core } from '../../core/create-core.js';
+import type { ChatPort } from '../../ports/index.js';
 import { BUTTON_ACTION_PATTERN } from './action-ids.js';
 import { handleButtonClick } from './handle-button-click.js';
 import { handleSlashCommand } from './handle-slash-command.js';
 import { logFailure } from './log-failure.js';
+import { postToPlace } from './post-to-place.js';
 
 // Slack's answers to a wrong, revoked or swapped token.
 const TOKEN_ERRORS = [
@@ -18,6 +20,8 @@ const TOKEN_ERRORS = [
 export type SlackAdapter = {
   start(core: Core): Promise<void>;
   stop(): Promise<void>;
+  // For notifications; usable once start() has finished.
+  chat: ChatPort;
 };
 
 // Runs Flagbot in Slack over Socket Mode: the bot connects out, so no public URL is needed.
@@ -50,6 +54,9 @@ export function createSlackAdapter(config: SlackConfig): SlackAdapter {
     },
     async stop() {
       await app.stop();
+    },
+    chat: {
+      post: (place, message) => postToPlace(app.client, place, message),
     },
   };
 }

@@ -10,7 +10,7 @@ Flagbot runs in Teams through the Teams SDK for TypeScript (`@microsoft/teams.ap
 | Commands      | Slash command `/flag`                         | No slash commands: users type `@Flagbot status checkout` (in a personal chat, no mention)   |
 | Rich messages | Block Kit                                     | Adaptive Cards (version 1.5)                                                                |
 | Free testing  | Free workspace                                | Agents Playground; real Teams needs a Microsoft 365 account with custom app upload          |
-| Notifications | Post to a channel                             | Proactive message to a saved conversation reference (not built yet, see below)              |
+| Notifications | Post to a channel                             | Proactive message to the conversation that subscribed                                       |
 
 ## Path A: Agents Playground, no Microsoft account (start here)
 
@@ -57,9 +57,15 @@ The same code runs in both paths: the credentials alone decide the mode.
 - Teams has no private messages in chats or channels, so a `private` reply is sent like any other.
 - When the core throws, a message gets a generic error card and a click gets a generic error note; the details go to the bot log, never the activity or credentials.
 
+## Notifications
+
+- `@Flagbot subscribe <flag or *> <env>` in a chat or channel; Flagbot posts a card there whenever Flagsmith sends a webhook for that flag.
+- Teams needs the conversation's `serviceUrl` to post. The adapter remembers it from every incoming message (in memory). Real Teams falls back to the SDK default when it hasn't heard from a conversation since a restart. In the Playground, send any message in the conversation after restarting Flagbot or the Playground, because the Playground's address changes every run.
+- Tested end to end with a local self-hosted Flagsmith (`SSRF_ALLOWED_HOSTS: host.docker.internal`): a dashboard flip posted a card to the Playground and to Slack, showing the flag, environment, who changed it (the user's email, or the API key's name for API changes), on → off and the time.
+
 ## Not built yet
 
-- Notifications (flag changed, `subscribe`): they need conversation references saved when the bot is added or first messaged, in the Teams adapter's own table keyed by `Place`. They come with the webhook and `subscribe` work.
-- In Docker the bot exposes port 3978 for Teams and talks to Flagsmith over the internal network.
+- Saving conversation addresses across restarts (a table keyed by `Place`).
+- In Docker the bot exposes port 3978 for Teams and 3979 for webhooks, and talks to Flagsmith over the internal network.
 
 Docs: https://microsoft.github.io/teams-sdk/typescript/, https://microsoft.github.io/teams-sdk/developer-tools/agents-playground and https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards

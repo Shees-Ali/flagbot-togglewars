@@ -8,6 +8,7 @@ import type {
   Flag,
   FlagState,
   Place,
+  Subscription,
 } from './types/index.js';
 
 // Shared by core tests so they run without Flagsmith or SQLite; excluded from the build.
@@ -72,16 +73,22 @@ export function untouchableFlags(): FlagsPort {
   });
 }
 
-export type FakeStore = StorePort & { approvals: Map<string, Approval>; audit: AuditEntry[] };
+export type FakeStore = StorePort & {
+  approvals: Map<string, Approval>;
+  audit: AuditEntry[];
+  subscriptions: Subscription[];
+};
 
 // Same first-caller-wins rule as the SQLite store, kept in memory.
 export function fakeStore(): FakeStore {
   const approvals = new Map<string, Approval>();
   const audit: AuditEntry[] = [];
+  const subscriptions: Subscription[] = [];
   let nextId = 1;
   return {
     approvals,
     audit,
+    subscriptions,
     async createApproval(request) {
       const approval: Approval = {
         ...request,
@@ -106,9 +113,15 @@ export function fakeStore(): FakeStore {
     async appendAudit(entry) {
       audit.push(entry);
     },
-    async addSubscription() {},
-    async findSubscribers() {
-      return [];
+    async addSubscription(subscription) {
+      subscriptions.push(subscription);
+    },
+    // Exact flag or '*', in that environment, like the SQLite store.
+    async findSubscribers(flagName, environmentKey) {
+      return subscriptions
+        .filter((sub) => sub.environmentKey === environmentKey)
+        .filter((sub) => sub.flagName === flagName || sub.flagName === '*')
+        .map((sub) => sub.place);
     },
   };
 }
