@@ -79,7 +79,7 @@ describe('notifyFlagChanged', () => {
         testDeps({ store, chats: { slack: fakeChat(true).chat, teams: teams.chat } }),
         turnedOff,
       ),
-    ).rejects.toThrow('Posted a flag change to 1 of 2 places');
+    ).rejects.toThrow('Posted a flag change to 1 of 2 places. slack C1: channel not found');
     expect(teams.posts).toHaveLength(1);
   });
 

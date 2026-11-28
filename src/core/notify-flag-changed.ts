@@ -21,15 +21,22 @@ export async function notifyFlagChanged(
   const results = await Promise.allSettled(
     places.map((place) => postTo(deps.chats, place, message)),
   );
-  const failures = results.flatMap((result) =>
-    result.status === 'rejected' ? [result.reason] : [],
+  const failures = results.flatMap((result, index) =>
+    result.status === 'rejected' ? [describeFailure(places[index], result.reason)] : [],
   );
   if (failures.length > 0) {
+    // The reasons go in the message itself, because a log line shows only an error's message and stack.
     throw new AggregateError(
       failures,
-      `Posted a flag change to ${places.length - failures.length} of ${places.length} places`,
+      `Posted a flag change to ${places.length - failures.length} of ${places.length} places. ${failures.join('; ')}`,
     );
   }
+}
+
+// Names the place, so whoever reads the log knows which channel or chat to fix.
+function describeFailure(place: Place | undefined, reason: unknown): string {
+  const where = place ? `${place.platform} ${place.conversationId}` : 'unknown place';
+  return `${where}: ${reason instanceof Error ? reason.message : String(reason)}`;
 }
 
 // A place on a platform that is turned off now (e.g. Teams removed from .env) is skipped.
