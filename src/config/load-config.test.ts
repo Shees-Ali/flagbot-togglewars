@@ -33,6 +33,40 @@ describe('loadConfig', () => {
     );
   });
 
+  it('turns Teams on with real credentials on port 3978 by default', () => {
+    expect(loadConfig({ ...flagsmith, ...teams }).teams).toEqual({
+      port: 3978,
+      mode: 'microsoft',
+      clientId: 'id',
+      clientSecret: 'secret',
+      tenantId: 'tenant',
+    });
+  });
+
+  it('turns Teams on for Agents Playground with TEAMS_LOCAL and no credentials', () => {
+    const config = loadConfig({ ...flagsmith, TEAMS_LOCAL: 'TRUE', TEAMS_PORT: '4000' });
+    expect(config.teams).toEqual({ port: 4000, mode: 'local' });
+  });
+
+  it('refuses TEAMS_LOCAL next to any real Teams credential', () => {
+    expect(() => loadConfig({ ...flagsmith, TEAMS_LOCAL: 'true', CLIENT_ID: 'id' })).toThrow(
+      'TEAMS_LOCAL is for Agents Playground only',
+    );
+  });
+
+  it('treats TEAMS_LOCAL=false as off and rejects anything but true or false', () => {
+    expect(loadConfig({ ...flagsmith, ...slack, TEAMS_LOCAL: 'false' }).teams).toBeNull();
+    expect(() => loadConfig({ ...flagsmith, TEAMS_LOCAL: 'yes' })).toThrow(
+      'TEAMS_LOCAL must be true or false',
+    );
+  });
+
+  it('rejects a TEAMS_PORT that is not a port number', () => {
+    expect(() => loadConfig({ ...flagsmith, ...teams, TEAMS_PORT: '70000' })).toThrow(
+      'TEAMS_PORT must be a port number',
+    );
+  });
+
   it('lists missing Flagsmith keys', () => {
     expect(() => loadConfig({ ...slack })).toThrow(ConfigError);
   });

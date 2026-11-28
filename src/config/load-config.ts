@@ -10,7 +10,11 @@ export type FlagsmithConfig = {
 
 export type SlackConfig = { appToken: string; botToken: string };
 
-export type TeamsConfig = { clientId: string; clientSecret: string; tenantId: string };
+// local is Agents Playground with no sign-in; microsoft is a real bot registration.
+export type TeamsConfig = { port: number } & (
+  | { mode: 'local' }
+  | { mode: 'microsoft'; clientId: string; clientSecret: string; tenantId: string }
+);
 
 // Where the SQLite file lives; in Docker this points into a volume so data survives restarts.
 export type StorageConfig = { databasePath: string };
@@ -42,14 +46,10 @@ export function loadConfig(env: Env): AppConfig {
     appToken: get('SLACK_APP_TOKEN'),
     botToken: get('SLACK_BOT_TOKEN'),
   }));
-  const teams = loadPlatform(env, 'Teams', ['CLIENT_ID', 'CLIENT_SECRET', 'TENANT_ID'], (get) => ({
-    clientId: get('CLIENT_ID'),
-    clientSecret: get('CLIENT_SECRET'),
-    tenantId: get('TENANT_ID'),
-  }));
+  const teams = loadTeams(env);
   if (!slack && !teams) {
     throw new ConfigError(
-      'No chat platform set up. Set SLACK_APP_TOKEN and SLACK_BOT_TOKEN, or CLIENT_ID, CLIENT_SECRET and TENANT_ID for Teams.',
+      'No chat platform set up. Set SLACK_APP_TOKEN and SLACK_BOT_TOKEN, or CLIENT_ID, CLIENT_SECRET and TENANT_ID for Teams (or TEAMS_LOCAL=true for Agents Playground).',
     );
   }
 
@@ -76,6 +76,28 @@ export function loadConfig(env: Env): AppConfig {
       ),
     },
   };
+}
+
+const TEAMS_KEYS = ['CLIENT_ID', 'CLIENT_SECRET', 'TENANT_ID'];
+const DEFAULT_TEAMS_PORT = 3978;
+
+// TEAMS_LOCAL turns off Teams sign-in checks, so it must never run next to real credentials.
+function loadTeams(env: Env): TeamsConfig | null {
+  const port = read(env, 'TEAMS_PORT') ? portNumber(env, 'TEAMS_PORT') : DEFAULT_TEAMS_PORT;
+  if (flag(env, 'TEAMS_LOCAL')) {
+    if (TEAMS_KEYS.some((key) => read(env, key))) {
+      throw new ConfigError(
+        'TEAMS_LOCAL is for Agents Playground only; remove it when using real Teams credentials.',
+      );
+    }
+    return { port, mode: 'local' };
+  }
+  const credentials = loadPlatform(env, 'Teams', TEAMS_KEYS, (get) => ({
+    clientId: get('CLIENT_ID'),
+    clientSecret: get('CLIENT_SECRET'),
+    tenantId: get('TENANT_ID'),
+  }));
+  return credentials ? { port, mode: 'microsoft', ...credentials } : null;
 }
 
 // A platform is on only when all its keys are set; a half-filled one is a mistake worth reporting.
@@ -111,6 +133,21 @@ function positiveInteger(env: Env, key: string): number {
   const value = Number(required(env, key));
   if (!Number.isInteger(value) || value <= 0)
     throw new ConfigError(`${key} must be a positive whole number`);
+  return value;
+}
+
+// Only true or false, so a typo like TEAMS_LOCAL=ture fails instead of being read as false.
+function flag(env: Env, key: string): boolean {
+  const value = read(env, key)?.toLowerCase();
+  if (value === undefined || value === 'false') return false;
+  if (value === 'true') return true;
+  throw new ConfigError(`${key} must be true or false`);
+}
+
+// Reads a TCP port, 1 to 65535.
+function portNumber(env: Env, key: string): number {
+  const value = positiveInteger(env, key);
+  if (value > 65535) throw new ConfigError(`${key} must be a port number from 1 to 65535`);
   return value;
 }
 

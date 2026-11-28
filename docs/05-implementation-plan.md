@@ -6,7 +6,7 @@
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Language  | Node 22.13+ with TypeScript                                                                                                                                                                                                                                            |
 | Slack     | Bolt for JS in Socket Mode                                                                                                                                                                                                                                             |
-| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in DevTools and Agents Playground                                                                                                                                                                           |
+| Teams     | Teams SDK for TypeScript (`@microsoft/teams.apps`), tested in Microsoft 365 Agents Playground (DevTools is deprecated)                                                                                                                                                 |
 | Storage   | SQLite file on a Docker volume (confirmed Nov 26 over Postgres: no extra service for teams using their own Flagsmith or SaaS). Through Node's built-in `node:sqlite` (decided Nov 27 over better-sqlite3: no dependency and no native build), which is why Node 22.13+ |
 | Tests     | Vitest; core tested with fake adapters                                                                                                                                                                                                                                 |
 | Packaging | One `docker-compose.yml`: Flagsmith (API, Postgres, task processor), our bot, demo app                                                                                                                                                                                 |
@@ -211,7 +211,12 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 
 ### Adapter-side decisions
 
-- Teams has no private messages in channels; a `private` reply becomes a normal reply in the thread.
+- Teams has no private messages in chats or channels; a `private` reply is sent like any other reply.
+- Teams listens on `http://localhost:3978/api/messages` (`TEAMS_PORT` changes the port). `TEAMS_LOCAL=true` runs it for Agents Playground with no sign-in, and is refused next to real credentials.
+- The Teams user ID is `from.aadObjectId` (stable across chats and teams), falling back to `from.id`.
+- Teams buttons are `Action.Execute` with verb `flagbot` and data `{ flagbot, approvalId }`. A click with `replaceOriginal` returns the new card and also edits the original message, because the returned card alone changes only the clicker's view. A refused click returns a text note only the clicker sees, and the card stays.
+- Teams card text escapes `<`, `>` and `&`, because Teams reads `<flag>` as an HTML tag.
+- When the core throws, Teams shows a generic error card (or note, for a click) and the bot log gets the details.
 - Teams conversation references live in the Teams adapter's own table, keyed by `Place`. They are not part of StorePort.
 - Slack acks every command and click first (Slack's 3-second limit), then answers through `response_url`.
 - Slack shows a `private` reply as an ephemeral "Only visible to you" message and a `channel` reply with `in_channel`.

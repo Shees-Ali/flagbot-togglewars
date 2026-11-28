@@ -32,6 +32,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@microsoft/teams.apps": "2.2.1",
+    "@microsoft/teams.cards": "2.2.1",
     "@slack/bolt": "^5.1.0",
     "dotenv": "^18.0.10"
   }
