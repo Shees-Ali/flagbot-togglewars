@@ -1,8 +1,9 @@
 import type { CoreDeps } from '../create-core.js';
-import { findEnvironment } from '../find-environment.js';
 import { loadEnvironments } from '../load-environments.js';
 import type { Environment, Flag, FlagState, Reply } from '../types/index.js';
+import { environmentOrReply } from './environment-or-reply.js';
 import { flagNotFoundReply } from './flag-not-found.js';
+import { isReply } from './is-reply.js';
 import { userErrorReply } from './user-error.js';
 
 // The flag and environment a change is about, with the state as Flagsmith has it right now.
@@ -20,11 +21,8 @@ export async function resolveTarget(
   ]);
   if (!flag) return flagNotFoundReply(deps.flags, flagName);
 
-  const environment = findEnvironment(environments, environmentName);
-  if (!environment) {
-    const names = environments.map((env) => env.name).join(', ');
-    return userErrorReply(`No environment named ${environmentName}`, `Flagsmith has: ${names}.`);
-  }
+  const environment = environmentOrReply(environments, environmentName);
+  if (isReply(environment)) return environment;
 
   const state = await deps.flags.getState(flag.id, environment.key);
   if (!state) {

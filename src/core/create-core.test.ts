@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCore, type CoreDeps } from './create-core.js';
 import type { ChatInput } from './types/index.js';
 import type { FlagsPort, StorePort } from '../ports/index.js';
-import { ADA, BO, fakeFlags, PLACE, testDeps } from './test-fakes.js';
+import { ADA, BO, fakeFlags, fakeStore, PLACE, testDeps } from './test-fakes.js';
 
 // Any call fails loudly, since these tests must not touch flags or storage.
 const unused = new Proxy({}, { get: () => () => Promise.reject(new Error('not used')) });
@@ -158,5 +158,35 @@ describe('createCore', () => {
     });
     expect(typed.replaceOriginal).toBe(false);
     expect(typed.message.title).toBe('Request to turn checkout on in production rejected');
+  });
+  it('routes subscribe, and a later flag change is posted to that place', async () => {
+    const posts: string[] = [];
+    const core = createCore(
+      testDeps({
+        store: fakeStore(),
+        chats: {
+          slack: {
+            post: async (place, message) =>
+              void posts.push(`${place.conversationId}: ${message.title}`),
+          },
+        },
+      }),
+    );
+    const reply = await core.handleChat({
+      kind: 'text',
+      text: 'subscribe checkout production',
+      actor: ADA,
+      place: PLACE,
+    });
+    expect(reply.message.title).toBe('Changes to checkout in production will be posted here');
+    await core.handleFlagChanged({
+      environmentKey: 'prod-key',
+      flagName: 'checkout',
+      before: { enabled: false, value: null },
+      after: { enabled: true, value: null },
+      changedBy: 'bo@example.com',
+      at: new Date('2026-11-29T03:00:00Z'),
+    });
+    expect(posts).toEqual(['C1: checkout turned on in production']);
   });
 });
