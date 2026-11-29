@@ -8,7 +8,7 @@ Flagbot: an open-source Slack and Microsoft Teams integration for **self-hosted 
 
 - Hackathon: ToggleWars (WeMakeDevs x Flagsmith), Track 03 (Build on Open Source Flagsmith).
 - Deadline: Nov 29, 7:30 PM Karachi time (8:00 PM IST). Late submissions are not accepted.
-- Team of two: Shees (core, Flagsmith, storage) and partner (Slack, Teams, demo, README).
+- Team of two: Shees and partner. The original split is in `docs/05-implementation-plan.md`; the work was later shared, so check its "Status on Nov 29" for what's done and left.
 
 ## Read first
 
@@ -17,7 +17,7 @@ Flagbot: an open-source Slack and Microsoft Teams integration for **self-hosted 
 | Scope and risks                                         | `docs/01-plan.md`                |
 | Architecture, commands, approval flow                   | `docs/03-design.md`              |
 | Stack, standards, layout, Flagsmith API calls, day plan | `docs/05-implementation-plan.md` |
-| Teams specifics                                         | `docs/06-teams-setup.md`         |
+| Teams specifics, Playground start scripts               | `docs/06-teams-setup.md`         |
 | Demo, packaging, new user journey                       | `docs/04-demo-and-packaging.md`  |
 | Facts with sources                                      | `docs/02-research.md`            |
 
@@ -36,19 +36,20 @@ If code and docs disagree, ask before changing either. Update the docs when a de
 
 ## Commands
 
-| Command             | Does                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm install`       | Install dependencies                                                                                    |
-| `npm run dev`       | Run the bot with reload (reads `.env`)                                                                  |
-| `npm test`          | Run the Vitest suite once                                                                               |
-| `npm run test:live` | Run the read-only Flagsmith adapter test against the Flagsmith in `.env`                                |
-| `npm run typecheck` | Type-check without building                                                                             |
-| `npm run lint`      | ESLint; blocks SDK and adapter imports in `src/core` and `src/ports`, and adapters importing each other |
-| `npm run format`    | Format everything with Prettier                                                                         |
-| `npm run build`     | Compile to `dist/`                                                                                      |
-| `npm start`         | Run the built bot                                                                                       |
-
-`docker compose up` comes once `docker-compose.yml` exists.
+| Command                           | Does                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm install`                     | Install dependencies                                                                                    |
+| `npm run dev`                     | Run the bot with reload (reads `.env`)                                                                  |
+| `npm test`                        | Run the Vitest suite once                                                                               |
+| `npm run test:live`               | Run the read-only Flagsmith adapter test against the Flagsmith in `.env`                                |
+| `npm run typecheck`               | Type-check without building                                                                             |
+| `npm run lint`                    | ESLint; blocks SDK and adapter imports in `src/core` and `src/ports`, and adapters importing each other |
+| `npm run format`                  | Format everything with Prettier                                                                         |
+| `npm run build`                   | Compile to `dist/`                                                                                      |
+| `npm start`                       | Run the built bot                                                                                       |
+| `npm run demo`                    | Run the demo shop without Docker (reads `.env`)                                                         |
+| `docker compose up -d`            | Run Flagsmith, the bot and the demo shop together                                                       |
+| `scripts/start-local.ps1` / `.sh` | Agents Playground path: Flagsmith in Docker, the bot on this machine, then the Playground               |
 
 ## Architecture rules (ports and adapters)
 

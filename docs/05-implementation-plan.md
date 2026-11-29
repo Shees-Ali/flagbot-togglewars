@@ -36,6 +36,7 @@ togglewars/
     config/             reads .env into typed config
     app.ts              wires adapters to core
   demo-app/             demo coffee shop whose checkout, prices and banner follow its flags
+  scripts/start-local.* Agents Playground path: Flagsmith in Docker, Flagbot on the machine (.ps1 Windows, .sh Linux and macOS)
   scripts/seed          demo project, environments, flags (cut Nov 29: README lists the dashboard steps)
   slack-manifest.yml
   docker-compose.yml
@@ -263,9 +264,18 @@ Admin API routes found in Flagsmith's source (`api/api/urls/v1.py`, `projects/ur
 | Nov 28 | Seed script, tests, hardening                                                    | Teams adapter: all v1 commands, notifications            | Same story in Teams (local)   |
 | Nov 29 | Clean-machine test, fixes, optional deploy                                       | README, GIF, video                                       | Submitted by 6 PM             |
 
+The original split above; the work was later shared differently between us (see the status below).
+
+## Status on Nov 29
+
+- Done: core (parser, commands, permissions, approvals, audit, notifications), Flagsmith adapter and webhook receiver, SQLite storage, Slack and Teams adapters, `subscribe`, Dockerfile and compose, the demo shop, README, LICENSE and the Playground start scripts.
+- Tested by hand on a fresh bundled Flagsmith set up from the README: Slack with the bot in Docker (status, kill switch, production approval by a second account, subscribe and a dashboard flip) and Teams in the Playground with the bot on the machine.
+- Cut: the seed script (the README lists the dashboard steps instead).
+- Left: a clean-machine test by someone following the README alone, the GIF and video link in the README, and the submission.
+
 ## Who owns what
 
-Both sides build against `src/core/types/` and `src/ports/`. Changing either is a joint decision.
+The original plan. Both sides build against `src/core/types/` and `src/ports/`. Changing either is a joint decision.
 
 | Area                                                                         | Owner   | Notes                                                             |
 | ---------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
