@@ -67,5 +67,6 @@ The same code runs in both paths: the credentials alone decide the mode.
 
 - Saving conversation addresses across restarts (a table keyed by `Place`).
 - In Docker the bot exposes port 3978 for Teams and 3979 for webhooks, and talks to Flagsmith over the internal network.
+- The Playground does not work with the bot in Docker: it tells the bot to reply to `localhost:<port>`, which inside the container is the container itself (tested Nov 29: `ECONNREFUSED`). For the Playground, run Flagbot on the host with `npm run dev` and keep Flagsmith in compose. Running the Playground as a compose service sharing the bot's network failed because it tries to open a browser on start.
 
 Docs: https://microsoft.github.io/teams-sdk/typescript/, https://microsoft.github.io/teams-sdk/developer-tools/agents-playground and https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards

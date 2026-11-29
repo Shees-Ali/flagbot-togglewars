@@ -36,7 +36,7 @@ togglewars/
     config/             reads .env into typed config
     app.ts              wires adapters to core
   demo-app/             one page that reads one flag
-  scripts/seed          demo project, environments, flags
+  scripts/seed          demo project, environments, flags (cut Nov 29: README lists the dashboard steps)
   slack-manifest.yml
   docker-compose.yml
   .env.example
@@ -219,7 +219,7 @@ type Subscription = { flagName: string | '*'; environmentKey: string; place: Pla
 - When the core throws, Teams shows a generic error card (or note, for a click) and the bot log gets the details.
 - `subscribe <flag or *> <env>` is open to anyone, saves the flag under Flagsmith's spelling, and answers in the channel. A notification goes to every place subscribed to that flag or to `*` in that environment; one failed place doesn't stop the others.
 - The webhook receiver listens on `http://localhost:3979/webhooks/flagsmith` (`FLAGBOT_WEBHOOK_PORT`) and starts only when `FLAGSMITH_WEBHOOK_SECRET` is set. It checks `X-Flagsmith-Signature`, answers 200 before posting (Flagsmith waits 10 seconds), and ignores identity and segment overrides, deletions and other events. Webhooks name the environment by ID, so the receiver looks up its API key.
-- Flagsmith refuses webhook URLs on private or internal addresses (SSRF protection). A self-hosted Flagsmith must list Flagbot's host in `SSRF_ALLOWED_HOSTS` (for example `flagbot` in Docker Compose, or `host.docker.internal` when Flagbot runs on the host).
+- Flagsmith refuses webhook URLs on private or internal addresses (SSRF protection). A self-hosted Flagsmith must list Flagbot's host in `SSRF_ALLOWED_HOSTS` (our compose sets `flagbot.internal,host.docker.internal`: the first for Flagbot in compose, the second for Flagbot run on the host). Flagsmith also rejects webhook hosts without a dot, so the compose bot has the network alias `flagbot.internal` and its webhook URL is `http://flagbot.internal:3979/webhooks/flagsmith`.
 - Slack posts notifications with `chat.postMessage` (in the thread, if subscribed from one); a private channel needs the bot invited.
 - Teams posts notifications through the SDK's API client to the conversation's last `serviceUrl` (kept in memory), falling back to the SDK default for real Teams. `app.send()` is not used because it needs real credentials. In the Playground a conversation must message Flagbot after each restart before it can receive notifications.
 - Teams conversation references live in the Teams adapter's own table, keyed by `Place`. They are not part of StorePort.

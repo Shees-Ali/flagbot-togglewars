@@ -1,0 +1,107 @@
+# Flagbot with a self-hosted Flagsmith and a demo shop: `docker compose up`.
+# The Flagsmith services follow Flagsmith's official compose: https://docs.flagsmith.com/deployment/docker
+# Already run Flagsmith? Set FLAGSMITH_API_URL in .env and run only ours: `docker compose up flagbot demo-app --no-deps`.
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*' # Change this in production
+  # Flagsmith blocks webhooks to private addresses (SSRF protection). These let it reach Flagbot in compose, or on your machine with npm run dev.
+  SSRF_ALLOWED_HOSTS: flagbot.internal,host.docker.internal
+  FLAGSMITH_DOMAIN: localhost:${FLAGSMITH_PORT:-8000}
+  DJANGO_SECRET_KEY: secret # Change this in production
+  TASK_RUN_METHOD: TASK_PROCESSOR
+
+volumes:
+  pgdata:
+  flagbot-data:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    command: [migrate]
+    environment: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command: [serve]
+    environment: *flagsmith-env
+    ports:
+      - ${FLAGSMITH_PORT:-8000}:8000
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagbot:
+    build: .
+    networks:
+      default:
+        # Flagsmith only accepts webhook URLs with a dotted host, so the webhook URL is http://flagbot.internal:3979/webhooks/flagsmith.
+        aliases: [flagbot.internal]
+    # Keeps retrying while .env is still being filled in, and prints which key is missing each time.
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside compose the bot reaches Flagsmith by service name; links in chat still use FLAGSMITH_DASHBOARD_URL.
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1
+      FLAGBOT_DATABASE_PATH: /data/flagbot.sqlite
+      # Fixed inside the container; TEAMS_PORT and FLAGBOT_WEBHOOK_PORT in .env pick the ports on your machine.
+      TEAMS_PORT: 3978
+      FLAGBOT_WEBHOOK_PORT: 3979
+    volumes:
+      - flagbot-data:/data
+    ports:
+      - ${TEAMS_PORT:-3978}:3978
+      - ${FLAGBOT_WEBHOOK_PORT:-3979}:3979
+    depends_on:
+      flagsmith:
+        condition: service_healthy
+
+  demo-app:
+    image: node:22-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: [node, server.mjs]
+    environment:
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1
+      DEMO_ENVIRONMENT_KEY: ${DEMO_ENVIRONMENT_KEY:-}
+    volumes:
+      - ./demo-app:/app:ro
+    ports:
+      - ${DEMO_PORT:-3000}:3000
+    depends_on:
+      flagsmith:
+        condition: service_healthy

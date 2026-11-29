@@ -13,6 +13,13 @@ export default tseslint.config(
     },
   },
   {
+    // The demo app is plain Node JavaScript with no build step, so it needs Node's globals declared.
+    files: ['demo-app/**/*.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', console: 'readonly', fetch: 'readonly', URL: 'readonly' },
+    },
+  },
+  {
     // The core must stay free of SDKs and adapter code (see AGENTS.md).
     files: ['src/core/**/*.ts', 'src/ports/**/*.ts'],
     rules: {
