@@ -16,11 +16,14 @@ Flagbot runs in Teams through the Teams SDK for TypeScript (`@microsoft/teams.ap
 
 Teams DevTools (`@microsoft/teams.dev`) is deprecated, so we don't use it.
 
-1. Install the Playground once:
-   - `npm install -g @microsoft/m365agentsplayground`
-2. In `.env`, set `TEAMS_LOCAL=true` and leave `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` empty. Flagbot refuses to start if `TEAMS_LOCAL` is set next to real credentials, because local mode accepts requests without Teams sign-in.
-3. `npm run dev`. The log ends with `Teams listening on http://localhost:3978/api/messages`. Set `TEAMS_PORT` to use another port.
-4. In a second terminal: `agentsplayground -e http://localhost:3978/api/messages -c msteams`
+Quickest: `scripts/start-local.ps1` (Windows) or `scripts/start-local.sh` (Linux and macOS) does steps 2 to 4 below. It keeps Flagsmith and the demo shop in Docker, stops the Docker bot, runs Flagbot on the machine with `TEAMS_LOCAL=true` and `FLAGSMITH_API_URL` set for that run only, and opens the Playground through `npx`. The README's "Teams and Agents Playground" section has the details.
+
+By hand:
+
+1. The Playground runs through `npx` with no global install: `npx -y -p @microsoft/m365agentsplayground agentsplayground ...` (the first run downloads it).
+2. In `.env`, set `TEAMS_LOCAL=true` and leave `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` empty. Flagbot refuses to start if `TEAMS_LOCAL` is set next to real credentials, because local mode accepts requests without Teams sign-in. Set `FLAGSMITH_API_URL=http://localhost:<FLAGSMITH_PORT>/api/v1` (8000 by default); a URL pointing at another Flagsmith fails with "Flagsmith rejected the API key".
+3. `docker compose stop flagbot`, then `npm run dev`. The log ends with `Teams listening on http://localhost:3978/api/messages`. Set `TEAMS_PORT` to use another port.
+4. In a second terminal: `npx -y -p @microsoft/m365agentsplayground agentsplayground -e http://localhost:3978/api/messages -c msteams`
    - It prints `Listening on <port>`; open `http://localhost:<port>` (56150 unless that port is busy).
    - Use `-c msteams`: the Approve and Reject buttons send a Teams-only invoke (`adaptiveCard/action`), which the `emulator` channel may not send.
 5. Type `help`, `whoami` and `status <flag>`. `whoami` shows the Playground user as `teams:00000000-0000-0000-0000-0000000000020`; add it to `FLAGBOT_OPERATORS` and restart to try `off` and `on`.
@@ -67,6 +70,6 @@ The same code runs in both paths: the credentials alone decide the mode.
 
 - Saving conversation addresses across restarts (a table keyed by `Place`).
 - In Docker the bot exposes port 3978 for Teams and 3979 for webhooks, and talks to Flagsmith over the internal network.
-- The Playground does not work with the bot in Docker: it tells the bot to reply to `localhost:<port>`, which inside the container is the container itself (tested Nov 29: `ECONNREFUSED`). For the Playground, run Flagbot on the host with `npm run dev` and keep Flagsmith in compose. Running the Playground as a compose service sharing the bot's network failed because it tries to open a browser on start.
+- The Playground does not work with the bot in Docker: it tells the bot to reply to `localhost:<port>`, which inside the container is the container itself (tested Nov 29: `ECONNREFUSED`). For the Playground, run Flagbot on the host with `npm run dev` (or the start scripts) and keep Flagsmith in compose. Compose maps `host.docker.internal` on the Flagsmith services so webhooks reach the host bot on Linux Docker Engine too (Docker Desktop has it built in). Running the Playground as a compose service sharing the bot's network failed because it tries to open a browser on start.
 
 Docs: https://microsoft.github.io/teams-sdk/typescript/, https://microsoft.github.io/teams-sdk/developer-tools/agents-playground and https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards

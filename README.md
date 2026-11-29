@@ -18,8 +18,8 @@ Flagsmith's built-in Slack integration posts messages like "Flag state updated f
 
 Flagbot closes that gap:
 
-- `/flag status checkout` shows the flag in every environment, right where the incident is being discussed.
-- `/flag off checkout production "checkout errors"` is a kill switch: immediate, with a required reason, visible to the channel.
+- `/flag status new_checkout` shows the flag in every environment, right where the incident is being discussed.
+- `/flag off new_checkout production "checkout errors"` is a kill switch: immediate, with a required reason, visible to the channel.
 - Turning a flag **on** in production asks a different person to approve with one click.
 - Flag changes made anywhere (dashboard, API, chat) are posted to subscribed channels, saying what changed: on to off, who, when.
 - It runs on a private network: Slack uses Socket Mode, so no public URL is needed.
@@ -31,7 +31,7 @@ Goal: `/flag status` working in about 15 minutes. You need Docker, and a Slack w
 ### 1. Get it running
 
 ```sh
-git clone <this repo> flagbot
+git clone https://github.com/Shees-Ali/flagbot-togglewars.git flagbot
 cd flagbot
 cp .env.example .env
 docker compose up -d
@@ -52,7 +52,7 @@ Ports already taken? Set `FLAGSMITH_PORT`, `TEAMS_PORT`, `FLAGBOT_WEBHOOK_PORT` 
 3. Create a flag called `new_checkout` (off). The demo shop also reads `holiday_banner` (value: the banner text), `discount_percent` (value: a number, such as `20`), `free_shipping`, `product_reviews` and `maintenance_mode`; create those too, or the shop marks them as missing.
 4. **Organisation settings > API Keys**: create a key named `Flagbot`. Put it in `FLAGSMITH_API_KEY`. Changes made through Flagbot show the key's name as "Changed by" in Flagsmith, which is why the name matters.
 5. Put the project ID (the number in the dashboard URL, `/project/<id>/...`) in `FLAGSMITH_PROJECT_ID`.
-6. For the demo shop: copy the `production` environment key (**Environment settings > Keys**) into `DEMO_ENVIRONMENT_KEY`.
+6. For the demo shop: copy the `production` environment key (**Environment settings > Keys**) into `DEMO_ENVIRONMENT_KEY`. Use the key of `production` itself: with another environment's key the shop follows that environment and doesn't react to production changes.
 
 The key stays in `.env`; it never goes through chat.
 
@@ -64,7 +64,9 @@ The key stays in `.env`; it never goes through chat.
 
 ### 4. Add Teams (optional)
 
-Try it in Agents Playground with no Microsoft account (see [Teams](#teams-and-agents-playground)), or use a real tenant that allows custom apps ([docs/06-teams-setup.md](docs/06-teams-setup.md)). Configure at least one of Slack or Teams.
+Try it in Agents Playground with no Microsoft account, or use a real tenant that allows custom apps ([docs/06-teams-setup.md](docs/06-teams-setup.md)). Configure at least one of Slack or Teams.
+
+The Playground can't reach the bot inside Docker, so it has its own path: one script runs Flagsmith in Docker and Flagbot on your machine. See [Teams and Agents Playground](#teams-and-agents-playground). Slack works with the bot in Docker.
 
 ### 5. Check and claim
 
@@ -75,7 +77,9 @@ docker compose logs flagbot
 
 The log should say `Connected to Flagsmith: Development, production` and `Slack connected over Socket Mode`.
 
-In Slack, run `/flag setup` to see the connection and the environments found, then `/flag whoami`. Add the ID it shows (for example `slack:U012ABC`) to `FLAGBOT_OPERATORS` and `FLAGBOT_APPROVERS`, add a teammate as a second approver, and restart: `docker compose up -d`.
+In Slack, run `/flag setup` to see the connection and the environments found, then `/flag whoami`. Add the ID it shows (for example `slack:U012ABC`) to `FLAGBOT_OPERATORS` and `FLAGBOT_APPROVERS`, and restart: `docker compose up -d`.
+
+Turning a flag on in production needs a second person on `FLAGBOT_APPROVERS`, because nobody can approve their own request. Have a teammate run `/flag whoami` and add their ID too (comma-separated, no spaces). Testing alone? Use a second Slack account in a private browser window or another browser: signing in to the same workspace twice in one app or browser replaces the first account.
 
 `FLAGBOT_PRODUCTION_ENVIRONMENTS` (default `production`) names the environments that need approval.
 
@@ -166,21 +170,36 @@ More: [docs/03-design.md](docs/03-design.md) and [docs/05-implementation-plan.md
 
 Try Flagbot in Teams with no Microsoft account using Microsoft 365 Agents Playground.
 
-The Playground tells the bot to reply to `localhost`, which inside a container is the container itself, so for the Playground run Flagbot on your machine and keep Flagsmith in Docker:
+Why it needs its own path: Slack works from Docker because the bot dials out to Slack. Teams works the other way round: each message tells the bot where to send its reply, and the Playground says `localhost`. Inside a container, `localhost` is the container itself, so replies never arrive. So for the Playground, Flagbot runs on your machine and Flagsmith stays in Docker. (Real Teams replies to a public Microsoft address, so the Docker bot works there.)
+
+You need Docker, Node 22.13+ and a filled-in `.env` (Quick start steps 1 and 2). Then run one script:
 
 ```sh
-npm install -g @microsoft/m365agentsplayground
-npm install
-docker compose up -d flagsmith flagsmith-task-processor demo-app
-docker compose stop flagbot
-# in .env: TEAMS_LOCAL=true, FLAGSMITH_API_URL=http://localhost:8000/api/v1
-npm run dev
-agentsplayground -e http://localhost:3978/api/messages -c msteams
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1
+
+# Linux and macOS
+./scripts/start-local.sh
 ```
 
-Open the address the Playground prints and type `help`, `whoami` or `status new_checkout`. For webhooks in this setup, use `http://host.docker.internal:3979/webhooks/flagsmith` as the webhook URL (already allowed in our compose).
+The script:
 
-After restarting Flagbot or the Playground, send any message once before expecting notifications: the Playground's address changes every run and Flagbot keeps it in memory.
+1. Stops the Docker bot (it holds the Teams and webhook ports and the same Slack token).
+2. Starts Flagsmith and the demo shop in Docker and waits for Flagsmith.
+3. Runs `npm install` if needed, then starts Flagbot with `npm run dev`, pointed at `http://localhost:<FLAGSMITH_PORT>/api/v1` with `TEAMS_LOCAL=true` for that run only. Your `.env` isn't changed.
+4. Opens Agents Playground with `npx` (the first run downloads it) and the `msteams` channel.
+
+Open the address the Playground prints and type `help`, `whoami` or `status new_checkout`. Slack keeps working through the same bot. Press Ctrl+C to stop Flagbot; Flagsmith and the demo shop keep running.
+
+Things to know on this path:
+
+- `.env` must leave `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` empty: local mode refuses to start next to real Teams credentials.
+- `whoami` in the Playground shows `teams:00000000-0000-0000-0000-0000000000020`. Add it to `FLAGBOT_OPERATORS` and `FLAGBOT_APPROVERS` and rerun the script to try `off` and `on`.
+- Notifications: in Flagsmith, set the environment's webhook URL to `http://host.docker.internal:3979/webhooks/flagsmith` (already allowed in our compose), and switch it back to `http://flagbot.internal:3979/webhooks/flagsmith` when you go back to the Docker bot.
+- After restarting Flagbot or the Playground, send any message once before expecting notifications: the Playground's address changes every run and Flagbot keeps it in memory.
+- The bot on your machine keeps its own database (`./data/flagbot.sqlite`), separate from the Docker bot's volume, so subscriptions and approvals made with one don't show in the other.
+
+Doing it by hand instead: `docker compose stop flagbot`, `docker compose up -d flagsmith flagsmith-task-processor demo-app`, `npm install`, set `TEAMS_LOCAL=true` and `FLAGSMITH_API_URL=http://localhost:<FLAGSMITH_PORT>/api/v1` (8000 unless you changed `FLAGSMITH_PORT`), `npm run dev`, then `npx -y -p @microsoft/m365agentsplayground agentsplayground -e http://localhost:3978/api/messages -c msteams`.
 
 Testing a second approver, and real Teams: [docs/06-teams-setup.md](docs/06-teams-setup.md).
 
@@ -201,6 +220,7 @@ Testing a second approver, and real Teams: [docs/06-teams-setup.md](docs/06-team
 | ------------------- | ---------------------------------------- |
 | `npm install`       | Install dependencies (Node 22.13+)       |
 | `npm run dev`       | Run the bot with reload (reads `.env`)   |
+| `npm run demo`      | Run the demo shop without Docker         |
 | `npm test`          | Run the test suite                       |
 | `npm run typecheck` | Type-check                               |
 | `npm run lint`      | ESLint, including the architecture rules |

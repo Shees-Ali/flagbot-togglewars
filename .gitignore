@@ -8,3 +8,6 @@ coverage/
 *.sqlite-shm
 data/
 *.db
+
+# Agents Playground log
+devTools/
