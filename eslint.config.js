@@ -20,6 +20,20 @@ export default tseslint.config(
     },
   },
   {
+    // The shop page runs in the browser, so it uses the browser's globals instead.
+    files: ['demo-app/public/**/*.js', 'demo-app/public/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        Node: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+      },
+    },
+  },
+  {
     // The core must stay free of SDKs and adapter code (see AGENTS.md).
     files: ['src/core/**/*.ts', 'src/ports/**/*.ts'],
     rules: {

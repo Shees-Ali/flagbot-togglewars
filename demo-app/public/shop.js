@@ -5,7 +5,8 @@ import { SHOP_FLAGS } from './shop-flags.mjs';
 const POLL_MS = 2000;
 // Other shoppers check out every few seconds, so an incident shows up as failing orders.
 const SHOPPER_MS = 3000;
-const HEALTH_WINDOW_MS = 60_000;
+// A short window, so the shop looks healthy again within seconds of a kill switch.
+const HEALTH_WINDOW_MS = 15_000;
 const ORDERS_SHOWN = 8;
 const CHANGES_SHOWN = 8;
 const DEFAULT_BANNER = 'Winter sale on fresh roasts';
@@ -130,7 +131,10 @@ function renderCart() {
   const rows = [
     ['Subtotal', money.format(priced.subtotal)],
     priced.savings > 0 && ['Sale savings', `−${money.format(priced.savings)}`],
-    ['Shipping', priced.shipping === 0 && priced.lines.length > 0 ? 'Free' : money.format(priced.shipping)],
+    [
+      'Shipping',
+      priced.shipping === 0 && priced.lines.length > 0 ? 'Free' : money.format(priced.shipping),
+    ],
     ['Total', money.format(priced.total), 'grand'],
   ].filter(Boolean);
   byId('cart-totals').replaceChildren(
@@ -153,22 +157,29 @@ function renderHealth() {
   } else if (failed === 0) {
     health.className = 'health ok';
     health.textContent = 'Checkout healthy';
-    byId('health-detail').textContent = `Last minute: ${recent.length} orders paid, none failed.`;
+    byId('health-detail').textContent =
+      `Last 15 seconds: ${recent.length} orders paid, none failed.`;
   } else {
     health.className = 'health bad';
     health.textContent = `Checkout failing: ${Math.round((failed / recent.length) * 100)}% of orders`;
     byId('health-detail').textContent =
-      `Last minute: ${recent.length - failed} paid, ${failed} failed.`;
+      `Last 15 seconds: ${recent.length - failed} paid, ${failed} failed.`;
   }
   byId('orders').replaceChildren(
-    ...shop.orders.slice(0, ORDERS_SHOWN).map((order) =>
-      el(
-        'li',
-        {},
-        el('span', {}, `${clock.format(order.at)} · ${order.who}`),
-        el('span', { class: order.ok ? 'ok' : 'bad' }, order.ok ? `Paid ${order.order}` : 'Failed'),
+    ...shop.orders
+      .slice(0, ORDERS_SHOWN)
+      .map((order) =>
+        el(
+          'li',
+          {},
+          el('span', {}, `${clock.format(order.at)} · ${order.who}`),
+          el(
+            'span',
+            { class: order.ok ? 'ok' : 'bad' },
+            order.ok ? `Paid ${order.order}` : 'Failed',
+          ),
+        ),
       ),
-    ),
   );
 }
 
@@ -186,7 +197,7 @@ function renderFlags() {
         el(
           'td',
           { class: 'muted' },
-          flag && !flag.found ? 'Not in Flagsmith yet. Run npm run seed.' : description,
+          flag && !flag.found ? 'Not in Flagsmith yet. Create it in the dashboard.' : description,
         ),
       );
     }),
@@ -203,7 +214,12 @@ function renderChanges() {
       : shop.changes
           .slice(0, CHANGES_SHOWN)
           .map((change) =>
-            el('li', {}, el('span', {}, change.text), el('span', { class: 'muted' }, clock.format(change.at))),
+            el(
+              'li',
+              {},
+              el('span', {}, change.text),
+              el('span', { class: 'muted' }, clock.format(change.at)),
+            ),
           )),
   );
 }
@@ -215,7 +231,8 @@ function describeChanges(before, after) {
     const was = before[name];
     const now = after[name];
     if (!was || !now) return [];
-    if (was.enabled !== now.enabled) return [{ name, text: `${name} turned ${now.enabled ? 'on' : 'off'}` }];
+    if (was.enabled !== now.enabled)
+      return [{ name, text: `${name} turned ${now.enabled ? 'on' : 'off'}` }];
     if (was.value !== now.value) return [{ name, text: `${name} value: ${now.value ?? '(none)'}` }];
     return [];
   });
@@ -241,7 +258,13 @@ async function placeOrder(who) {
   try {
     const response = await fetch('/checkout', { method: 'POST' });
     const result = await response.json();
-    return { at: new Date(), who, ok: Boolean(result.ok), order: result.order, error: result.error };
+    return {
+      at: new Date(),
+      who,
+      ok: Boolean(result.ok),
+      order: result.order,
+      error: result.error,
+    };
   } catch {
     return { at: new Date(), who, ok: false, error: 'The demo shop server is not answering.' };
   }

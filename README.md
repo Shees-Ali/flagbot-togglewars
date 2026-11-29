@@ -49,7 +49,7 @@ Ports already taken? Set `FLAGSMITH_PORT`, `TEAMS_PORT`, `FLAGBOT_WEBHOOK_PORT` 
 
 1. Open <http://localhost:8000>, sign up (the first user becomes the admin) and create an organisation.
 2. Create a project (for example "Demo shop") with an environment called `production` (and any others, such as `Development`).
-3. Create a flag called `new_checkout`.
+3. Create a flag called `new_checkout` (off). The demo shop also reads `holiday_banner` (value: the banner text), `discount_percent` (value: a number, such as `20`), `free_shipping`, `product_reviews` and `maintenance_mode`; create those too, or the shop marks them as missing.
 4. **Organisation settings > API Keys**: create a key named `Flagbot`. Put it in `FLAGSMITH_API_KEY`. Changes made through Flagbot show the key's name as "Changed by" in Flagsmith, which is why the name matters.
 5. Put the project ID (the number in the dashboard URL, `/project/<id>/...`) in `FLAGSMITH_PROJECT_ID`.
 6. For the demo shop: copy the `production` environment key (**Environment settings > Keys**) into `DEMO_ENVIRONMENT_KEY`.
@@ -87,7 +87,7 @@ In Slack, run `/flag setup` to see the connection and the environments found, th
 /flag off new_checkout production "checkout errors"
 ```
 
-Watch the demo shop at <http://localhost:3000>: it shows "Checkout broken" while `new_checkout` is on and "Checkout works" once it's off, refreshing every 2 seconds.
+Watch the demo shop at <http://localhost:3000>. Simulated shoppers place an order every 3 seconds: while `new_checkout` is on their payments fail and **Store health** turns red, and within seconds of turning it off orders go through again. The **Behind the scenes** table shows every flag the shop reads, refreshed every 2 seconds.
 
 ### Flag change notifications (optional)
 
@@ -132,7 +132,7 @@ Flagbot uses only Flagsmith's public APIs and never changes Flagsmith's own code
 - **`SSRF_ALLOWED_HOSTS`** on self-hosted Flagsmith lets its webhooks reach Flagbot on the internal Docker network.
 - **The API key's name** appears as "Changed by" in Flagsmith's history, so changes made from chat are traceable in Flagsmith too. Flagbot's own audit log records the chat user and approver.
 - **Flagsmith's official docker-compose** is the base of ours: same API, task processor and Postgres services.
-- **The demo shop** reads `new_checkout` from the public flags endpoint (`/api/v1/flags/` with `X-Environment-Key`), as any Flagsmith SDK does.
+- **The demo shop** reads its flags from the public flags endpoint (`/api/v1/flags/` with `X-Environment-Key`), as any Flagsmith SDK does.
 - **Swagger** at `/api/v1/docs/` on your Flagsmith is where we checked every route.
 
 ## Architecture

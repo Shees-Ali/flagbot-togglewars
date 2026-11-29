@@ -1,4 +1,4 @@
-// The flags the demo shop reads. scripts/seed.mjs creates any that are missing, all off.
+// The flags the demo shop reads. Create any that are missing in the Flagsmith dashboard; new flags start off.
 export const SHOP_FLAGS = [
   {
     name: 'new_checkout',

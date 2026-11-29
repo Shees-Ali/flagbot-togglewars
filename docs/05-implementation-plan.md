@@ -35,7 +35,7 @@ togglewars/
       storage/          SQLite
     config/             reads .env into typed config
     app.ts              wires adapters to core
-  demo-app/             one page that reads one flag
+  demo-app/             demo coffee shop whose checkout, prices and banner follow its flags
   scripts/seed          demo project, environments, flags (cut Nov 29: README lists the dashboard steps)
   slack-manifest.yml
   docker-compose.yml

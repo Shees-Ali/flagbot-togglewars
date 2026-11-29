@@ -4,8 +4,8 @@
 
 1. Problem (20 s): a flag change breaks production. Flagsmith's own Slack message says "Flag state updated" but not what, and you can't act on it.
 2. `docker compose up`: self-hosted Flagsmith, the bot and the demo app start together.
-3. In Slack, `/flag status checkout`: the culprit, on in production.
-4. `/flag off checkout prod "checkout errors"`: the demo app recovers on screen.
+3. In Slack, `/flag status new_checkout`: the culprit, on in production, while the demo shop shows failing orders.
+4. `/flag off new_checkout production "checkout errors"`: the demo shop recovers on screen within seconds.
 5. A teammate requests turning it back on; another approves with one click; the message updates.
 6. Same status and approval in Teams (or Agents Playground).
 7. Close: works on a private network (Socket Mode), open source, one command to run.
