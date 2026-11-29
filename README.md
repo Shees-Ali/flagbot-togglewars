@@ -208,6 +208,10 @@ Testing a second approver, and real Teams: [docs/06-teams-setup.md](docs/06-team
 
 Contributor and agent notes: [AGENTS.md](AGENTS.md).
 
+## How this was built
+
+Built with help from AI coding assistants (Claude Code); all code reviewed and understood by the team.
+
 ## License
 
 [MIT](LICENSE)
