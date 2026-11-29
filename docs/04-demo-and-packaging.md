@@ -43,13 +43,13 @@ Rules for this journey:
 
 ## Packaging checklist
 
-- [ ] `docker-compose.yml`: Flagsmith (API, database), the bot, a demo app
+- [x] `docker-compose.yml`: Flagsmith (API, task processor, database), the bot, a demo app (tested Nov 29: webhook to Teams card and demo shop update end to end)
 - [x] Slack app manifest with Socket Mode, `/flag`, interactivity, scopes (`slack-manifest.yml`)
-- [ ] Teams app package or Agents Playground steps
-- [ ] `.env.example`: only needed keys, each with where to find it
-- [ ] Seed script: demo project, environments and flags via the Admin API on first start
-- [ ] README with a Quick start that follows the new user journey, one GIF, and "How we used Flagsmith"
-- [ ] MIT `LICENSE`
+- [x] Agents Playground steps (README and [06-teams-setup.md](06-teams-setup.md)); no Teams app package
+- [x] `.env.example`: only needed keys, each with where to find it
+- [ ] Seed script: demo project, environments and flags via the Admin API on first start (cut; README Quick start lists the dashboard steps)
+- [ ] README with a Quick start that follows the new user journey, one GIF, and "How we used Flagsmith" (written; GIF and video link still to add)
+- [x] MIT `LICENSE`
 - [ ] Clean-machine test: partner follows the README alone; each question becomes a README fix
 
 ## README outline
