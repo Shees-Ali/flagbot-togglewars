@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Northbean Coffee</title>
+    <link rel="stylesheet" href="/shop.css" />
+    <script type="module" src="/shop.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">☕</span>
+        <span>Northbean Coffee</span>
+      </div>
+      <nav aria-label="Shop sections">
+        <a href="#products">Shop</a>
+        <a href="#cart">Cart <span id="cart-count" class="count">0</span></a>
+        <a href="#ops">Behind the scenes</a>
+      </nav>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <section id="setup" class="setup" hidden>
+      <h2>Demo shop can't read Flagsmith</h2>
+      <p id="setup-detail"></p>
+    </section>
+
+    <section id="maintenance" class="maintenance" hidden>
+      <span class="maintenance-art" aria-hidden="true">🛠️</span>
+      <h2>We're roasting something new</h2>
+      <p>The shop is closed for maintenance. Please come back in a few minutes.</p>
+    </section>
+
+    <div id="shop" class="layout">
+      <main>
+        <h1>Fresh roasts, shipped this week</h1>
+        <section id="products" class="products" aria-label="Products"></section>
+      </main>
+
+      <aside class="side">
+        <section id="cart" class="panel" aria-labelledby="cart-title">
+          <h2 id="cart-title">Your cart</h2>
+          <ul id="cart-lines" class="cart-lines"></ul>
+          <dl id="cart-totals" class="totals"></dl>
+          <button id="place-order" class="primary wide" type="button">Place order</button>
+          <p id="order-result" class="order-result" role="status" hidden></p>
+        </section>
+
+        <section class="panel" aria-labelledby="health-title">
+          <div class="panel-head">
+            <h2 id="health-title">Store health</h2>
+            <label class="switch">
+              <input id="traffic-toggle" type="checkbox" checked />
+              Live shoppers
+            </label>
+          </div>
+          <p id="health" class="health unknown">Waiting for orders</p>
+          <p id="health-detail" class="muted"></p>
+          <ol id="orders" class="orders" aria-label="Latest orders"></ol>
+        </section>
+      </aside>
+    </div>
+
+    <section id="ops" class="ops" aria-labelledby="ops-title">
+      <h2 id="ops-title">Behind the scenes: live flags from Flagsmith</h2>
+      <p class="muted">
+        Read every 2 seconds. Change them from Slack (<code>/flag ...</code>), Teams
+        (<code>@Flagbot ...</code>) or the Flagsmith dashboard and watch the shop react.
+      </p>
+      <div class="ops-grid">
+        <table class="flags">
+          <thead>
+            <tr>
+              <th scope="col">Flag</th>
+              <th scope="col">State</th>
+              <th scope="col">Value</th>
+              <th scope="col">What it does</th>
+            </tr>
+          </thead>
+          <tbody id="flag-rows"></tbody>
+        </table>
+        <div class="panel">
+          <h3>Flag changes seen by the shop</h3>
+          <ol id="changes" class="changes"></ol>
+        </div>
+      </div>
+      <p id="checked" class="muted"></p>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
