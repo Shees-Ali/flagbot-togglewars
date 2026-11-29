@@ -7,8 +7,8 @@ x-flagsmith-env: &flagsmith-env
   USE_POSTGRES_FOR_ANALYTICS: 'true'
   ENVIRONMENT: production
   DJANGO_ALLOWED_HOSTS: '*' # Change this in production
-  # Flagsmith blocks webhooks to private addresses (SSRF protection); this lets it reach the flagbot service.
-  SSRF_ALLOWED_HOSTS: flagbot.internal
+  # Flagsmith blocks webhooks to private addresses (SSRF protection). These let it reach Flagbot in compose, or on your machine with npm run dev.
+  SSRF_ALLOWED_HOSTS: flagbot.internal,host.docker.internal
   FLAGSMITH_DOMAIN: localhost:${FLAGSMITH_PORT:-8000}
   DJANGO_SECRET_KEY: secret # Change this in production
   TASK_RUN_METHOD: TASK_PROCESSOR
