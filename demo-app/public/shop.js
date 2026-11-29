@@ -10,6 +10,9 @@ const HEALTH_WINDOW_MS = 15_000;
 const ORDERS_SHOWN = 8;
 const CHANGES_SHOWN = 8;
 const DEFAULT_BANNER = 'Winter sale on fresh roasts';
+// Opening index.html straight from disk or a static server (like Live Server) has no /state to read.
+const SERVER_DOWN =
+  'The demo shop server is not running. Start it with npm run demo, then open http://localhost:3000.';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const clock = new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium' });
@@ -249,7 +252,7 @@ async function poll() {
     shop.changes.unshift(...changes.map((change) => ({ ...change, at: new Date() })));
     if (changes.length > 0) toast(changes.map((change) => change.text).join(' · '));
   } catch {
-    shop.error = 'The demo shop server is not answering.';
+    shop.error = SERVER_DOWN;
   }
   render();
 }
@@ -266,7 +269,7 @@ async function placeOrder(who) {
       error: result.error,
     };
   } catch {
-    return { at: new Date(), who, ok: false, error: 'The demo shop server is not answering.' };
+    return { at: new Date(), who, ok: false, error: SERVER_DOWN };
   }
 }
 

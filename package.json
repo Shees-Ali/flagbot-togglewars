@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/app.ts",
+    "demo": "node --env-file-if-exists=.env demo-app/server.mjs",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/app.js",
     "typecheck": "tsc --noEmit",

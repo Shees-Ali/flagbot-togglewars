@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Northbean Coffee</title>
-    <link rel="stylesheet" href="/shop.css" />
-    <script type="module" src="/shop.js"></script>
+    <link rel="stylesheet" href="shop.css" />
+    <script type="module" src="shop.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -22,9 +22,13 @@
 
     <p id="banner" class="banner" hidden></p>
 
-    <section id="setup" class="setup" hidden>
-      <h2>Demo shop can't read Flagsmith</h2>
-      <p id="setup-detail"></p>
+    <!-- Shown until the shop's server answers, so a page opened without it says what to do. -->
+    <section id="setup" class="setup">
+      <h2>The demo shop can't load its flags</h2>
+      <p id="setup-detail">
+        The demo shop server is not running. Start it with npm run demo, then open
+        http://localhost:3000.
+      </p>
     </section>
 
     <section id="maintenance" class="maintenance" hidden>

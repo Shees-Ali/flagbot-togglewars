@@ -87,7 +87,7 @@ In Slack, run `/flag setup` to see the connection and the environments found, th
 /flag off new_checkout production "checkout errors"
 ```
 
-Watch the demo shop at <http://localhost:3000>. Simulated shoppers place an order every 3 seconds: while `new_checkout` is on their payments fail and **Store health** turns red, and within seconds of turning it off orders go through again. The **Behind the scenes** table shows every flag the shop reads, refreshed every 2 seconds.
+Watch the demo shop at <http://localhost:3000>. Simulated shoppers place an order every 3 seconds: while `new_checkout` is on their payments fail and **Store health** turns red, and within seconds of turning it off orders go through again. The **Behind the scenes** table shows every flag the shop reads, refreshed every 2 seconds. To run the shop without Docker, use `npm run demo` (it reads `.env`); opening `index.html` directly or through a static server like Live Server won't work, because the page needs the shop's own server.
 
 ### Flag change notifications (optional)
 
