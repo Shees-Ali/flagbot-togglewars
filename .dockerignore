@@ -1,0 +1,10 @@
+.git
+.claude
+.env
+node_modules
+dist
+data
+coverage
+docs
+demo-app
+*.sqlite
